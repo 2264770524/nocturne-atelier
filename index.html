@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0a0810">
+<title>Nocturne Atelier · 夜祷画室</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700&family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=Noto+Serif+SC:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+
+<div class="ambient" aria-hidden="true">
+  <div class="glow glow-a"></div>
+  <div class="glow glow-b"></div>
+  <div class="vignette"></div>
+  <div class="stars" id="stars"></div>
+</div>
+
+<header class="topbar">
+  <div class="brand">
+    <span class="brand-mark">✦</span>
+    <div class="brand-text">
+      <h1>Nocturne Atelier</h1>
+      <p>夜祷画室</p>
+    </div>
+  </div>
+  <nav class="tabs" id="tabs">
+    <button class="tab active" data-view="gallery">画廊</button>
+    <button class="tab" data-view="practice">练习</button>
+    <button class="tab" data-view="reference">参考</button>
+    <button class="tab" data-view="vault">圣器室</button>
+  </nav>
+  <div class="sync-pill" id="syncPill" title="同步状态">✦ 本地</div>
+</header>
+
+<main class="stage">
+
+  <!-- ================= 画廊 ================= -->
+  <section class="view" id="view-gallery">
+    <div class="hero">
+      <div class="hero-arch">
+        <span class="hero-flourish left">❦</span>
+        <h2 class="hero-title">Gallery of Vows</h2>
+        <span class="hero-flourish right">❦</span>
+      </div>
+      <p class="hero-sub">每一幅画，都是一句未曾说出口的祷词</p>
+      <div class="hero-stats">
+        <div class="stat"><b id="statWorks">0</b><span>入藏作品</span></div>
+        <i class="stat-sep">◆</i>
+        <div class="stat"><b id="statStreak">0</b><span>连续祈绘 / 天</span></div>
+        <i class="stat-sep">◆</i>
+        <div class="stat"><b id="statHours">0</b><span>修习时数</span></div>
+      </div>
+      <div class="hero-rule"></div>
+    </div>
+
+    <div class="section-head">
+      <h3>馆藏</h3>
+      <div class="head-actions">
+        <button class="btn-ghost" id="recallBtn">✦ 拾起旧日之画</button>
+        <button class="btn-gold" data-open-upload="gallery">＋ 入藏新作</button>
+      </div>
+    </div>
+
+    <div class="grid" id="galleryGrid"></div>
+    <div class="empty" id="galleryEmpty">
+      <div class="empty-mark">✧</div>
+      <p>画布尚在等待第一笔。</p>
+      <span>把完成的画作封存于此，它们会成为你的编年史。</span>
+    </div>
+  </section>
+
+  <!-- ================= 练习 ================= -->
+  <section class="view" id="view-practice" hidden>
+    <div class="section-head">
+      <h3>修习录</h3>
+      <button class="btn-gold" data-open-upload="practice">＋ 记一笔练习</button>
+    </div>
+
+    <div class="ritual">
+      <div class="ritual-cell">
+        <span class="ritual-num" id="praStreak">0</span>
+        <span class="ritual-label">连续修习（天）</span>
+      </div>
+      <div class="ritual-cell">
+        <span class="ritual-num" id="praCount">0</span>
+        <span class="ritual-label">练习次数</span>
+      </div>
+      <div class="ritual-cell">
+        <span class="ritual-num" id="praHours">0</span>
+        <span class="ritual-label">累计时长（时）</span>
+      </div>
+      <div class="ritual-cell">
+        <span class="ritual-num" id="praLongest">0</span>
+        <span class="ritual-label">最长连续（天）</span>
+      </div>
+    </div>
+
+    <div class="panel heat-panel">
+      <div class="panel-head">
+        <h4>近十二周 · 灯火不灭</h4>
+        <span class="hint">颜色越亮，当日投入越多</span>
+      </div>
+      <div class="heatmap" id="heatmap"></div>
+      <div class="heat-legend"><span>少</span><i class="lv0"></i><i class="lv1"></i><i class="lv2"></i><i class="lv3"></i><i class="lv4"></i><span>多</span></div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head"><h4>徽记</h4></div>
+      <div class="badges" id="badges"></div>
+    </div>
+
+    <div class="timeline" id="practiceList"></div>
+    <div class="empty" id="practiceEmpty">
+      <div class="empty-mark">✧</div>
+      <p>修习录还是空的。</p>
+      <span>记下今天的练习——时长、主题、一点感想。</span>
+    </div>
+  </section>
+
+  <!-- ================= 参考 ================= -->
+  <section class="view" id="view-reference" hidden>
+    <div class="section-head">
+      <h3>缪斯之镜</h3>
+      <button class="btn-gold" data-open-upload="reference">＋ 收一张参考</button>
+    </div>
+
+    <div class="panel ref-finder">
+      <div class="panel-head">
+        <h4>循名索影</h4>
+        <span class="hint">输入关键词，去画师常用的图库找参考</span>
+      </div>
+      <div class="ref-search-row">
+        <input id="refQuery" type="search" placeholder="例如：坐姿 / 手 / 盔甲 / 骑士" autocomplete="off">
+      </div>
+      <div class="ref-links" id="refLinks"></div>
+      <div class="ref-url-row">
+        <input id="refUrl" type="url" placeholder="或者粘贴一张图片的链接，直接收录">
+        <button class="btn-ghost" id="refUrlBtn">收录</button>
+      </div>
+    </div>
+
+    <div class="tag-cloud" id="refTagCloud"></div>
+    <div class="grid" id="refGrid"></div>
+    <div class="empty" id="refEmpty">
+      <div class="empty-mark">✧</div>
+      <p>镜中尚无倒影。</p>
+      <span>收下让你心动的图，按标签整理，需要时一眼找到。</span>
+    </div>
+  </section>
+
+  <!-- ================= 圣器室 ================= -->
+  <section class="view" id="view-vault" hidden>
+    <div class="section-head"><h3>圣器室</h3></div>
+
+    <div class="panel">
+      <div class="panel-head"><h4>GitHub 圣契</h4></div>
+      <p class="hint block">填入一个 fine-grained token（只对这一个仓库授予 <b>Contents: Read and write</b>）。它只保存在这台设备的浏览器里，不会出现在仓库中。缔结之后，每次入藏都会自动 commit；换设备时重新填入即可取回全部画作。</p>
+      <form id="cfgForm" autocomplete="off">
+        <div class="form-grid">
+          <label>仓库所有者（用户名）<input id="cfgOwner" placeholder="your-name" spellcheck="false"></label>
+          <label>仓库名<input id="cfgRepo" placeholder="nocturne-atelier" spellcheck="false"></label>
+          <label>分支<input id="cfgBranch" placeholder="main" spellcheck="false"></label>
+          <label>访问令牌<input id="cfgToken" type="password" placeholder="github_pat_..." spellcheck="false"></label>
+        </div>
+        <div class="form-actions">
+          <button type="submit" class="btn-gold">缔结契约</button>
+          <button type="button" class="btn-ghost" id="cfgTest">验证连接</button>
+          <button type="button" class="btn-ghost" id="cfgSync">立即取回远端</button>
+          <button type="button" class="btn-ghost danger" id="cfgClear">解除契约</button>
+        </div>
+        <div class="cfg-status" id="cfgStatus"></div>
+      </form>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head"><h4>备份与迁移</h4></div>
+      <p class="hint block">把全部记录导出成一个 JSON 文件；在另一台设备导入即可恢复（已上传到 GitHub 的图片无需重传）。</p>
+      <div class="form-actions">
+        <button class="btn-ghost" id="exportBtn">导出备份</button>
+        <label class="btn-ghost file-btn">导入备份<input type="file" id="importFile" accept="application/json,.json" hidden></label>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head"><h4>关于</h4></div>
+      <p class="hint block">Nocturne Atelier · 夜祷画室 —— 一幅画、一次练习，都被郑重地记下。<br>数据属于你：保存在本机 IndexedDB，并由你的 GitHub 仓库持有副本。</p>
+    </div>
+  </section>
+
+</main>
+
+<button class="fab" id="fab" aria-label="添加">＋</button>
+
+<!-- ================= 上传弹窗 ================= -->
+<div class="modal-mask" id="uploadModal" hidden>
+  <div class="modal">
+    <button class="modal-x" data-close>✕</button>
+    <div class="modal-orn">✦</div>
+    <h3 id="uploadTitle">入藏新作</h3>
+    <div class="dropzone" id="dropzone">
+      <input type="file" id="fileInput" accept="image/*" hidden>
+      <div class="dz-idle" id="dzIdle"><span class="dz-plus">＋</span><span>点击选择，或把图片拖到这里</span></div>
+      <img id="previewImg" hidden alt="">
+    </div>
+    <label>标题<input id="fTitle" maxlength="80" placeholder="给这幅画起个名字（可空）"></label>
+    <div class="field-row">
+      <label>日期<input type="date" id="fDate"></label>
+      <label id="durationWrap">时长（分钟）<input type="number" id="fDuration" min="1" max="1440" placeholder="30"></label>
+    </div>
+    <label id="typeWrap">类型<select id="fType">
+      <option>速写</option><option>人体</option><option>动态</option><option>临摹</option><option>构图</option><option>色彩</option><option>其他</option>
+    </select></label>
+    <label id="sourceWrap">来源链接（可选）<input id="fSource" type="url" placeholder="https://..." spellcheck="false"></label>
+    <label>标签<input id="fTags" placeholder="用逗号分隔，如：人体, 速写, 骑装"></label>
+    <label>随笔<textarea id="fNote" rows="2" placeholder="画的时候在想什么…"></textarea></label>
+    <button class="btn-gold wide" id="submitUpload">封 存</button>
+  </div>
+</div>
+
+<!-- ================= 灯箱 ================= -->
+<div class="modal-mask lightbox" id="lightbox" hidden>
+  <div class="lightbox-inner">
+    <button class="modal-x" data-close-lb>✕</button>
+    <div class="lb-frame"><img id="lbImg" alt=""></div>
+    <div class="lb-meta">
+      <h3 id="lbTitle"></h3>
+      <p class="lb-line" id="lbLine"></p>
+      <p class="lb-note" id="lbNote"></p>
+      <div class="lb-tags" id="lbTags"></div>
+      <div class="lb-actions">
+        <button class="btn-ghost danger" id="lbDelete">移出收藏</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast" hidden></div>
+
+<script src="assets/app.js"></script>
+</body>
+</html>
