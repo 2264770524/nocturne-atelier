@@ -980,16 +980,6 @@ html.torch-on .torch{opacity:1}
 @keyframes torchFlicker{0%{opacity:.82;transform:scale(1)}40%{opacity:.95;transform:scale(1.015)}100%{opacity:1;transform:scale(1.03)}}
 @media (hover:none),(pointer:coarse){.torch{display:none}}
 
-/* 泥金首字母 */
-.cap{display:inline-flex;align-items:center;justify-content:center;width:1.75em;height:1.75em;margin-right:.4em;
-  vertical-align:-.38em;font-family:var(--serif-cn);font-weight:600;font-size:.86em;letter-spacing:0;color:#1c1408;
-  background:radial-gradient(circle at 30% 24%, rgba(255,250,232,.75), transparent 48%),
-             linear-gradient(145deg,#f6e8c4 0%,#d3ae6a 38%,#9a7636 72%,#4a3516 100%);
-  border:1px solid #f3e3b7;border-radius:1px;position:relative;top:-1px;
-  box-shadow:0 0 0 2px #2e2110,0 0 0 3px #8f6c31,0 4px 12px rgba(0,0,0,.6),inset 0 0 0 2px rgba(60,40,12,.3),inset 0 0 12px rgba(0,0,0,.25);
-  text-shadow:0 1px 0 rgba(255,240,200,.45)}
-.section-head h3 .cap{font-size:.78em;margin-right:.35em}
-
 /* 墙面：教堂盲拱廊 + 石行 */
 .wall{
   background-color:#0d0b17;
@@ -1020,7 +1010,73 @@ html.torch-on .torch{opacity:1}
 
 @media (max-width:760px){
   .wall{background-size:280px 168px, auto, auto, auto, auto, auto}
-  .cap{font-size:.8em}
-  .section-head h3 .cap{font-size:.72em}
   .torch{display:none}
+}
+
+/* ============================================================
+   v15 · 薄雾、视差、逐幅点亮、金箔标题、自定义光标、版画光晕
+   ============================================================ */
+
+/* 低处薄雾 */
+.mist{position:fixed;left:-25%;right:-25%;bottom:-60px;height:380px;z-index:5;pointer-events:none;
+  background:
+    radial-gradient(ellipse 42% 55% at 28% 100%, rgba(196,178,230,.11), transparent 70%),
+    radial-gradient(ellipse 46% 60% at 72% 100%, rgba(210,180,220,.09), transparent 70%),
+    radial-gradient(ellipse 30% 45% at 52% 100%, rgba(190,170,210,.07), transparent 70%);
+  filter:blur(24px);animation:mistDrift 30s ease-in-out infinite alternate}
+@keyframes mistDrift{0%{transform:translateX(-3%)}100%{transform:translateX(3%)}}
+
+/* 滚动视差 */
+.hero-backdrop{background-position:50% calc(42% + var(--sy,0px) * 0.06)}
+.ambient .glow-b{transform:translate3d(0,calc(var(--sy,0px) * -.08),0)}
+.ambient .glow-a{transform:translate3d(0,calc(var(--sy,0px) * -.05),0)}
+
+/* 画作逐幅点亮 */
+.card--gallery .niche{opacity:.12;transition:opacity 1s ease}
+.card--gallery.seen .niche{opacity:1}
+.card--gallery.seen .frame{animation:revealFlash 1.3s ease}
+@keyframes revealFlash{
+  0%{filter:brightness(1.5) drop-shadow(0 0 26px rgba(255,220,150,.65))}
+  45%{filter:brightness(1.12)}
+  100%{filter:brightness(1)}
+}
+
+/* 金箔标题（渐变 + 噪点） */
+.hero-title{
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 0.95  0 0 0 .28 0'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)'/%3E%3C/svg%3E"),
+    linear-gradient(180deg,#fff5dc 0%,#f0d9a2 28%,#d6b26c 55%,#8f6c31 100%);
+  background-repeat:repeat, no-repeat;
+  background-size:140px 140px, 100% 100%;
+  -webkit-background-clip:text;background-clip:text;
+}
+
+/* 自定义光标（仅桌面指针） */
+@media (hover:hover) and (pointer:fine){
+  html.torch-on body{cursor:url("img/cursor.svg") 11 11, auto}
+  html.torch-on a, html.torch-on button, html.torch-on .card, html.torch-on .tl-item,
+  html.torch-on .chron-item, html.torch-on .tab, html.torch-on label, html.torch-on select,
+  html.torch-on .stat, html.torch-on .badge{cursor:url("img/cursor-point.svg") 11 11, pointer}
+  html.torch-on input, html.torch-on textarea{cursor:text}
+}
+
+/* 空状态：版画放射光 */}
+.empty-rose{position:relative;display:inline-flex;align-items:center;justify-content:center}
+.empty-rose::before{content:"";position:absolute;left:50%;top:50%;width:160px;height:160px;transform:translate(-50%,-50%);
+  border-radius:50%;pointer-events:none;
+  background:repeating-conic-gradient(from 0deg, rgba(201,165,98,.14) 0deg 1.2deg, transparent 1.2deg 6deg);
+  -webkit-mask:radial-gradient(circle, transparent 25%, #000 38%, transparent 72%);
+  mask:radial-gradient(circle, transparent 25%, #000 38%, transparent 72%)}
+
+/* 灯箱外光晕 */
+.lb-frame{box-shadow:0 0 0 1px #120c04,0 26px 60px rgba(0,0,0,.85),0 0 46px rgba(201,165,98,.14),0 0 90px rgba(255,200,120,.16)}
+
+@media (max-width:760px){
+  .mist{height:240px;filter:blur(18px)}
+  .empty-rose::before{width:120px;height:120px}
+}
+
+@media (prefers-reduced-motion: reduce){
+  .mist{display:none}
+  .hero-backdrop,.ambient .glow-a,.ambient .glow-b{transform:none !important}
 }
