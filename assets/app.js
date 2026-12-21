@@ -416,7 +416,7 @@
     const mob = window.matchMedia('(max-width:760px)').matches;
     const gap = mob ? 12 : 22;
     const frameExtra = mob ? 52 : 76;
-    const targetH = mob ? 150 : 220;
+    const targetH = mob ? 185 : 224;
     const containerW = grid.clientWidth || (window.innerWidth - 60);
     const items = list.map((it) => ({
       it,
@@ -439,6 +439,7 @@
       const rsum = row.reduce((a, o) => a + o.ratio, 0);
       const avail = containerW - (n - 1) * gap - n * frameExtra;
       let ih = avail / rsum;
+      if (n === 1) ih = Math.min(ih, targetH * 1.25);
       if (ri === rows.length - 1) ih = Math.min(ih, targetH * 1.3);
       ih = Math.round(Math.max(targetH * 0.62, Math.min(ih, targetH * 1.9)));
       html += '<div class="g-row">' + row.map((o) => {
