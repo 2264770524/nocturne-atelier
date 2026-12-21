@@ -1,11 +1,14 @@
 /* Nocturne Atelier · Service Worker */
-const VER = 'na-v15';
+const VER = 'na-v16';
 const SHELL = [
   './', './index.html', './manifest.webmanifest',
   './assets/style.css', './assets/app.js', './assets/frame.svg',
   './assets/img/hero-friedrich.jpg', './assets/img/hero-madonna.jpg', './assets/img/sistine-madonna.jpg',
   './assets/img/banner-angelico.jpg', './assets/img/banner-crivelli.jpg',
   './assets/img/icon-192.png', './assets/img/icon-512.png', './assets/img/icon-180.png',
+  './assets/img/hero-clover.svg', './assets/img/hero-candy.svg', './assets/img/hero-y2k.svg',
+  './assets/frame-clover.svg', './assets/frame-candy.svg', './assets/frame-y2k.svg',
+  './assets/img/wall-arcade.svg', './assets/img/cursor.svg', './assets/img/cursor-point.svg',
 ];
 
 self.addEventListener('install', (e) => {
