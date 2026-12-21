@@ -737,3 +737,79 @@ html,body{max-width:100%;overflow-x:clip}
   .hero-plaque span{font-size:.48rem;letter-spacing:.08em;padding:4px 10px}
   .hero-stats{margin-top:18px}
 }
+
+/* ============================================================
+   v10 · 圣像祭坛 + 魂系氛围（穆里略《无玷圣母》）
+   ============================================================ */
+.hero{padding:22px 0 10px}
+.hero-art{aspect-ratio:auto;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;
+  padding:30px 16px 22px;min-height:0;background:#08070d}
+.hero-backdrop{position:absolute;inset:0;z-index:0;opacity:.3;
+  background:#0a0813 url("img/hero-friedrich.jpg") center 42% / cover no-repeat;
+  filter:grayscale(.4) brightness(.58) contrast(1.1) saturate(.7)}
+.hero-art::before{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;
+  background:
+    radial-gradient(ellipse 58% 52% at 50% 30%, rgba(255,205,130,.18), transparent 64%),
+    linear-gradient(180deg, rgba(6,5,12,.6) 0%, rgba(6,5,12,.2) 34%, rgba(6,5,12,.35) 60%, rgba(6,5,12,.94) 100%)}
+.hero-art .hero-shade{z-index:1}
+.hero-art .hero-shade::after{background:radial-gradient(ellipse 46% 40% at 50% 28%, rgba(255,196,110,.2), transparent 70%)}
+
+.hero-lancet{position:absolute;bottom:-10px;z-index:1;width:clamp(90px,11vw,150px);height:auto;
+  color:var(--gold);opacity:.2;filter:drop-shadow(0 0 12px rgba(201,165,98,.22))}
+.lancet-l{left:8%}
+.lancet-r{right:8%;transform:scaleX(-1)}
+
+.hero-side{position:absolute;bottom:0;z-index:3}
+.side-l{left:9%}
+.side-r{right:9%}
+.hero-side .candle{position:relative;left:auto;right:auto;bottom:auto}
+
+.hero-icon{position:relative;z-index:3;margin:4px auto 0;padding:10px;
+  background:linear-gradient(140deg,#3a2c12 0%,#c9a562 20%,#8f6c31 44%,#f0dcaa 58%,#8f6c31 78%,#2a1f0c 100%);
+  box-shadow:0 0 0 1px #0c0803,0 18px 40px rgba(0,0,0,.78),0 0 64px rgba(255,200,110,.22),inset 0 0 0 1px rgba(255,240,200,.35)}
+.hero-icon::before{content:"";position:absolute;inset:5px;border:1px solid rgba(46,32,10,.7);pointer-events:none;z-index:2}
+.hero-icon .hero-painting{position:relative;inset:auto;display:block;height:clamp(250px,27vw,350px);width:auto;max-width:100%;
+  object-fit:contain;filter:none;box-shadow:0 8px 24px rgba(0,0,0,.7)}
+.hero-halo{position:absolute;left:50%;top:46%;width:160%;height:135%;transform:translate(-50%,-50%);z-index:-1;
+  background:radial-gradient(ellipse at center, rgba(255,214,140,.4) 0%, rgba(255,190,100,.15) 42%, transparent 70%);
+  filter:blur(8px);pointer-events:none;animation:haloPulse 5s ease-in-out infinite alternate}
+@keyframes haloPulse{from{opacity:.68}to{opacity:1}}
+
+.hero-content{position:relative;inset:auto;z-index:4;margin-top:16px;padding:0 12px;
+  display:flex;flex-direction:column;align-items:center;text-align:center}
+.hero-eyebrow{font-family:"IM Fell English",var(--display);font-size:.68rem;letter-spacing:.4em;text-indent:.4em;margin-bottom:8px}
+.hero-title{font-size:clamp(1.7rem,5.6vw,3.7rem)}
+.hero-latin{font-family:"IM Fell English",var(--serif-en);font-size:.96rem;letter-spacing:.2em;margin-top:8px}
+.hero-plaque span{font-family:"IM Fell English",var(--serif-en);letter-spacing:.1em;font-size:.62rem}
+
+/* 圣器室圣像 */
+.relic{display:flex;gap:18px;align-items:center}
+.relic img{width:112px;height:auto;display:block;flex:none;padding:5px;
+  background:linear-gradient(140deg,#3a2c12,#c9a562 22%,#8f6c31 45%,#f0dcaa 60%,#8f6c31 80%,#2a1f0c);
+  box-shadow:0 10px 24px rgba(0,0,0,.65),0 0 26px rgba(201,165,98,.18)}
+.relic h4{font-size:.9rem;letter-spacing:.24em;color:var(--gold-hi);margin-bottom:6px}
+.relic h4::before{content:"✦";margin-right:8px;font-size:.66rem;opacity:.85}
+
+/* 页脚篝火 */
+.site-foot p.foot-fire{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:10px;
+  font-size:.62rem;letter-spacing:.28em;text-indent:.28em;color:#c9a562;opacity:.85}
+.site-foot .foot-fire svg{width:16px;height:16px;color:#e2b45a;filter:drop-shadow(0 0 8px rgba(255,170,80,.65));
+  animation:emberGlow 3s ease-in-out infinite alternate}
+@keyframes emberGlow{from{opacity:.7;transform:scale(.95)}to{opacity:1;transform:scale(1.08)}}
+
+@media (max-width:760px){
+  .hero-art{aspect-ratio:auto;padding:18px 10px 16px}
+  .hero-backdrop{opacity:.22}
+  .hero-lancet{display:none}
+  .hero-icon{padding:6px}
+  .hero-icon .hero-painting{height:min(58vw,250px)}
+  .hero-content{margin-top:12px}
+  .side-l{left:0}
+  .side-r{right:0}
+  .hero-eyebrow{font-size:.52rem;letter-spacing:.24em;text-indent:.24em;margin-bottom:5px}
+  .hero-title{font-size:clamp(1.42rem,6.8vw,2.2rem)}
+  .hero-latin{font-size:.74rem}
+  .hero-plaque span{font-size:.48rem}
+  .relic img{width:84px}
+  .relic{gap:12px}
+}
