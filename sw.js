@@ -1,5 +1,5 @@
 /* Nocturne Atelier · Service Worker */
-const VER = 'na-v13';
+const VER = 'na-v14';
 const SHELL = [
   './', './index.html', './manifest.webmanifest',
   './assets/style.css', './assets/app.js', './assets/frame.svg',
