@@ -640,3 +640,62 @@ input[type=date]{color-scheme:dark}
   .lb-frame{padding:10px}
   .lb-frame img{max-height:54vh;border-width:6px}
 }
+
+/* ============================================================
+   v3 · 立体感：透视倾斜、浮雕画框、玻璃反光、投影
+   ============================================================ */
+.card--gallery{
+  perspective:900px;
+  background:radial-gradient(ellipse 64% 58% at 50% 40%, rgba(255,214,140,.11), transparent 72%);
+}
+.card--gallery .frame{
+  transform-style:preserve-3d;
+  transform:rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg)) translateY(var(--lift,0px)) translateZ(var(--z,0px));
+  transition:transform .32s cubic-bezier(.2,.7,.2,1),box-shadow .5s,filter .5s;
+  box-shadow:
+    inset 0 3px 0 rgba(255,246,214,.44),
+    inset 0 -4px 0 rgba(28,18,5,.68),
+    inset 3px 0 0 rgba(255,246,214,.22),
+    inset -3px 0 0 rgba(28,18,5,.55),
+    0 0 0 1px #120c04,
+    0 0 0 2px rgba(255,238,196,.16),
+    0 5px 8px rgba(0,0,0,.5),
+    0 16px 22px rgba(0,0,0,.55),
+    0 38px 64px -8px rgba(0,0,0,.85),
+    0 0 46px rgba(201,165,98,.1);
+}
+.card--gallery:hover .frame{
+  --lift:-8px;--z:22px;
+  filter:brightness(1.07);
+  box-shadow:
+    inset 0 3px 0 rgba(255,246,214,.5),
+    inset 0 -4px 0 rgba(28,18,5,.72),
+    inset 3px 0 0 rgba(255,246,214,.26),
+    inset -3px 0 0 rgba(28,18,5,.6),
+    0 0 0 1px #120c04,
+    0 0 0 2px rgba(255,238,196,.26),
+    0 8px 12px rgba(0,0,0,.55),
+    0 24px 30px rgba(0,0,0,.6),
+    0 50px 80px -8px rgba(0,0,0,.9),
+    0 0 64px rgba(201,165,98,.36);
+}
+.card--gallery .mat{
+  box-shadow:inset 0 0 0 1px rgba(201,165,98,.65),inset 0 12px 24px rgba(0,0,0,.95),inset 0 -8px 16px rgba(0,0,0,.85),0 0 0 1px rgba(0,0,0,.9);
+  transform:translateZ(-1px);
+}
+.card--gallery .mat::after{
+  content:"";position:absolute;inset:11px;pointer-events:none;z-index:2;
+  background:
+    linear-gradient(118deg,rgba(255,255,255,.12) 0%,rgba(255,255,255,.03) 20%,transparent 38%,transparent 68%,rgba(255,255,255,.05) 100%);
+  mix-blend-mode:screen;
+  transition:opacity .5s;opacity:.85;
+}
+.card--gallery:hover .mat::after{opacity:1}
+.card--gallery .mat img{box-shadow:0 10px 26px rgba(0,0,0,.75)}
+.card--gallery .plaque{
+  box-shadow:0 10px 20px rgba(0,0,0,.7),0 2px 4px rgba(0,0,0,.7),inset 0 1px 0 rgba(255,236,180,.28),inset 0 -2px 0 rgba(0,0,0,.55),inset 0 0 18px rgba(0,0,0,.6);
+}
+@media (max-width:760px){
+  .card--gallery .mat::after{inset:7px}
+  .card--gallery .frame{--z:0px}
+}
