@@ -8,9 +8,56 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700&family=Cinzel+Decorative:wght@700;900&family=UnifrakturMaguntia&family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=Noto+Serif+SC:wght@400;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/style.css?v=7">
+<link rel="stylesheet" href="assets/style.css?v=8">
 </head>
 <body>
+
+<!-- ================= 纹样精灵 ================= -->
+<svg class="sprite" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
+  <symbol id="rose" viewBox="0 0 100 100">
+    <g fill="var(--rose-fill, none)" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round">
+      <path d="M50 56 C38 45 39 28 50 16 C61 28 62 45 50 56 Z"/>
+      <path d="M50 56 C38 45 39 28 50 16 C61 28 62 45 50 56 Z" transform="rotate(72 50 54)"/>
+      <path d="M50 56 C38 45 39 28 50 16 C61 28 62 45 50 56 Z" transform="rotate(144 50 54)"/>
+      <path d="M50 56 C38 45 39 28 50 16 C61 28 62 45 50 56 Z" transform="rotate(216 50 54)"/>
+      <path d="M50 56 C38 45 39 28 50 16 C61 28 62 45 50 56 Z" transform="rotate(288 50 54)"/>
+    </g>
+    <g fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+      <path d="M50 55 C43 50 43 41 50 35 C57 41 57 50 50 55 Z"/>
+      <path d="M50 51 C46 47 46 43 50 40 C54 43 54 47 50 51 Z"/>
+    </g>
+    <circle cx="50" cy="47" r="2.4" fill="currentColor"/>
+  </symbol>
+
+  <symbol id="rose-spray" viewBox="0 0 200 120">
+    <g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+      <path d="M6 114 C36 104 56 92 78 72 C100 52 124 40 194 26"/>
+      <path d="M40 102 C28 96 18 98 10 106 C22 110 34 108 42 102 Z" fill="var(--leaf-fill, none)"/>
+      <path d="M74 78 C64 66 50 64 40 70 C48 80 62 84 74 78 Z" fill="var(--leaf-fill, none)"/>
+      <path d="M112 52 C102 40 88 38 78 44 C86 54 100 58 112 52 Z" fill="var(--leaf-fill, none)"/>
+      <path d="M150 38 C146 24 134 18 122 20 C126 32 136 40 150 38 Z" fill="var(--leaf-fill, none)"/>
+      <path d="M112 52 C120 64 134 68 146 64 C140 54 126 48 112 52 Z" fill="var(--leaf-fill, none)"/>
+    </g>
+    <use href="#rose" x="142" y="14" width="50" height="50"/>
+    <use href="#rose" x="70" y="48" width="40" height="40"/>
+    <use href="#rose" x="26" y="86" width="30" height="30"/>
+  </symbol>
+
+  <symbol id="petal" viewBox="0 0 100 100">
+    <path d="M50 6 C74 28 78 62 50 94 C22 62 26 28 50 6 Z" fill="currentColor"/>
+    <path d="M50 14 C56 40 54 66 50 84" fill="none" stroke="rgba(0,0,0,.25)" stroke-width="2"/>
+  </symbol>
+
+  <symbol id="crest" viewBox="0 0 120 120">
+    <g fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round">
+      <path d="M60 6 L106 60 L60 114 L14 60 Z"/>
+      <path d="M60 18 L94 60 L60 102 L26 60 Z" opacity=".55"/>
+      <path d="M14 60 C4 52 0 38 4 26 C16 36 24 48 26 60"/>
+      <path d="M106 60 C116 52 120 38 116 26 C104 36 96 48 94 60"/>
+    </g>
+    <use href="#rose" x="38" y="38" width="44" height="44"/>
+  </symbol>
+</svg>
 
 <div class="ambient" aria-hidden="true">
   <div class="glow glow-a"></div>
@@ -22,7 +69,7 @@
 
 <header class="topbar">
   <div class="brand">
-    <span class="brand-mark">✦</span>
+    <svg class="brand-mark"><use href="#crest"/></svg>
     <div class="brand-text">
       <h1>Nocturne Atelier</h1>
       <p>夜祷画室</p>
@@ -41,40 +88,44 @@
 
   <!-- ================= 画廊 ================= -->
   <section class="view" id="view-gallery">
+    <div class="petals" id="petals" aria-hidden="true"></div>
+
     <div class="hero">
       <div class="hero-rays" aria-hidden="true"></div>
       <div class="hero-stage">
         <div class="candle candle-L" aria-hidden="true">
-            <i class="c-glow"></i><i class="c-flame"></i><i class="c-wick"></i><i class="c-wax"></i><i class="c-holder"></i>
-          </div>
+          <i class="c-glow"></i><i class="c-flame"></i><i class="c-wick"></i><i class="c-wax"></i><i class="c-holder"></i>
+        </div>
         <div class="hero-mid">
-          <svg class="hero-line" viewBox="0 0 360 240" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true">
-            <path d="M40 232 V122 Q40 48 180 16 Q320 48 320 122 V232"/>
-            <path d="M68 232 V126 Q68 70 180 42 Q292 70 292 126 V232" opacity=".6"/>
-            <path d="M180 118 V232"/>
-            <path d="M118 232 V158 Q118 126 148 108"/>
-            <path d="M242 232 V158 Q242 126 212 108"/>
-            <circle cx="180" cy="96" r="21"/>
-            <circle cx="180" cy="96" r="10" opacity=".65"/>
-            <circle cx="146" cy="86" r="11" opacity=".75"/>
-            <circle cx="214" cy="86" r="11" opacity=".75"/>
-            <path d="M20 232 H340" stroke-width="2"/>
-            <path d="M40 232 L34 222 L40 212 L46 222 Z" fill="currentColor" stroke="none" opacity=".8"/>
-            <path d="M320 232 L314 222 L320 212 L326 222 Z" fill="currentColor" stroke="none" opacity=".8"/>
-          </svg>
-          <h2 class="hero-title">Gallery of Vows</h2>
+          <div class="hero-window">
+            <svg class="hero-line" viewBox="0 0 360 240" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true">
+              <path pathLength="1" d="M40 232 V122 Q40 48 180 16 Q320 48 320 122 V232"/>
+              <path pathLength="1" d="M68 232 V126 Q68 70 180 42 Q292 70 292 126 V232" opacity=".6"/>
+              <path pathLength="1" d="M180 118 V232"/>
+              <path pathLength="1" d="M118 232 V158 Q118 126 148 108"/>
+              <path pathLength="1" d="M242 232 V158 Q242 126 212 108"/>
+              <circle pathLength="1" cx="180" cy="96" r="21"/>
+              <circle pathLength="1" cx="180" cy="96" r="10" opacity=".65"/>
+              <circle pathLength="1" cx="146" cy="86" r="11" opacity=".75"/>
+              <circle pathLength="1" cx="214" cy="86" r="11" opacity=".75"/>
+              <path pathLength="1" d="M20 232 H340" stroke-width="2"/>
+              <path d="M40 232 L34 222 L40 212 L46 222 Z" fill="currentColor" stroke="none" opacity=".8"/>
+              <path d="M320 232 L314 222 L320 212 L326 222 Z" fill="currentColor" stroke="none" opacity=".8"/>
+            </svg>
+            <svg class="hero-vine vine-l" viewBox="0 0 200 120" aria-hidden="true"><use href="#rose-spray"/></svg>
+            <svg class="hero-vine vine-r" viewBox="0 0 200 120" aria-hidden="true"><use href="#rose-spray"/></svg>
+          </div>
+          <h2 class="hero-title" id="heroTitle">Gallery of Vows</h2>
           <p class="hero-sub">每一幅画，都是一句未曾说出口的祷词</p>
         </div>
         <div class="candle candle-R" aria-hidden="true">
-            <i class="c-glow"></i><i class="c-flame"></i><i class="c-wick"></i><i class="c-wax"></i><i class="c-holder"></i>
-          </div>
+          <i class="c-glow"></i><i class="c-flame"></i><i class="c-wick"></i><i class="c-wax"></i><i class="c-holder"></i>
+        </div>
       </div>
       <div class="hero-stats">
-        <div class="stat"><b id="statWorks">0</b><span>入藏作品</span></div>
-        <i class="stat-sep">◆</i>
-        <div class="stat"><b id="statStreak">0</b><span>连续祈绘 / 天</span></div>
-        <i class="stat-sep">◆</i>
-        <div class="stat"><b id="statHours">0</b><span>修习时数</span></div>
+        <div class="stat"><svg class="stat-rose"><use href="#rose"/></svg><b id="statWorks">0</b><span>入藏作品</span></div>
+        <div class="stat"><svg class="stat-rose"><use href="#rose"/></svg><b id="statStreak">0</b><span>连续祈绘 / 天</span></div>
+        <div class="stat"><svg class="stat-rose"><use href="#rose"/></svg><b id="statHours">0</b><span>修习时数</span></div>
       </div>
       <div class="hero-rule"></div>
     </div>
@@ -89,10 +140,10 @@
 
     <div class="wall">
       <div class="wall-rail"></div>
-      <div class="grid" id="galleryGrid"></div>
+      <div class="gallery-rows" id="galleryGrid"></div>
     </div>
     <div class="empty" id="galleryEmpty">
-      <div class="empty-mark">✧</div>
+      <div class="empty-rose"><svg viewBox="0 0 100 100"><use href="#rose"/></svg></div>
       <p>画布尚在等待第一笔。</p>
       <span>把完成的画作封存于此，它们会成为你的编年史。</span>
     </div>
@@ -134,13 +185,13 @@
     </div>
 
     <div class="panel">
-      <div class="panel-head"><h4>徽记</h4></div>
+      <div class="panel-head"><h4>徽记 · 蜡封</h4></div>
       <div class="badges" id="badges"></div>
     </div>
 
     <div class="timeline" id="practiceList"></div>
     <div class="empty" id="practiceEmpty">
-      <div class="empty-mark">✧</div>
+      <div class="empty-rose"><svg viewBox="0 0 100 100"><use href="#rose"/></svg></div>
       <p>修习录还是空的。</p>
       <span>记下今天的练习——时长、主题、一点感想。</span>
     </div>
@@ -171,7 +222,7 @@
     <div class="tag-cloud" id="refTagCloud"></div>
     <div class="grid" id="refGrid"></div>
     <div class="empty" id="refEmpty">
-      <div class="empty-mark">✧</div>
+      <div class="empty-rose"><svg viewBox="0 0 100 100"><use href="#rose"/></svg></div>
       <p>镜中尚无倒影。</p>
       <span>收下让你心动的图，按标签整理，需要时一眼找到。</span>
     </div>
@@ -216,6 +267,12 @@
     </div>
   </section>
 
+  <footer class="site-foot">
+    <svg class="foot-crest"><use href="#crest"/></svg>
+    <p>Nocturne Atelier · 夜祷画室</p>
+    <span>Fin.</span>
+  </footer>
+
 </main>
 
 <button class="fab" id="fab" aria-label="添加">＋</button>
@@ -224,7 +281,7 @@
 <div class="modal-mask" id="uploadModal" hidden>
   <div class="modal">
     <button class="modal-x" data-close>✕</button>
-    <div class="modal-orn">✦</div>
+    <div class="modal-orn"><svg viewBox="0 0 100 100"><use href="#rose"/></svg></div>
     <h3 id="uploadTitle">入藏新作</h3>
     <div class="dropzone" id="dropzone">
       <input type="file" id="fileInput" accept="image/*" hidden>
@@ -250,8 +307,11 @@
 <div class="modal-mask lightbox" id="lightbox" hidden>
   <div class="lightbox-inner">
     <button class="modal-x" data-close-lb>✕</button>
+    <button class="lb-arrow lb-prev" id="lbPrev" aria-label="上一张">‹</button>
+    <button class="lb-arrow lb-next" id="lbNext" aria-label="下一张">›</button>
     <div class="lb-frame"><img id="lbImg" alt=""></div>
     <div class="lb-meta">
+      <div class="lb-count" id="lbCount"></div>
       <h3 id="lbTitle"></h3>
       <p class="lb-line" id="lbLine"></p>
       <p class="lb-note" id="lbNote"></p>
@@ -263,8 +323,9 @@
   </div>
 </div>
 
+<canvas class="fx" id="fx" aria-hidden="true"></canvas>
 <div class="toast" id="toast" hidden></div>
 
-<script src="assets/app.js?v=7"></script>
+<script src="assets/app.js?v=8"></script>
 </body>
 </html>
