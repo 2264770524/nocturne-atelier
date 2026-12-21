@@ -1504,6 +1504,31 @@
     }
   }
 
+  /* ---------------- 烛光跟随 ---------------- */
+  function initTorch() {
+    if (!window.matchMedia('(hover: hover) and (pointer: fine)').matches) return;
+    const root = document.documentElement;
+    const set = (x, y) => { root.style.setProperty('--mx', x + 'px'); root.style.setProperty('--my', y + 'px'); };
+    set(window.innerWidth * 0.5, window.innerHeight * 0.32);
+    root.classList.add('torch-on');
+    let raf = 0, tx = 0, ty = 0;
+    window.addEventListener('pointermove', (e) => {
+      if (e.pointerType === 'touch') return;
+      tx = e.clientX; ty = e.clientY;
+      if (!raf) raf = requestAnimationFrame(() => { raf = 0; set(tx, ty); });
+    }, { passive: true });
+  }
+
+  /* ---------------- 泥金首字母 ---------------- */
+  function decorateTitles() {
+    $$('.section-head h3, .page-banner h3').forEach((h) => {
+      if (h.querySelector('.cap')) return;
+      const txt = h.textContent.trim();
+      if (!txt) return;
+      h.innerHTML = '<span class="cap">' + esc(txt[0]) + '</span>' + esc(txt.slice(1));
+    });
+  }
+
   /* ---------------- 事件 ---------------- */
   function bind() {
     bindTilt();
@@ -1636,6 +1661,8 @@
     makePetals();
     initFx();
     initIntro();
+    initTorch();
+    decorateTitles();
     const savedCfg = await kvGet('config');
     state.config = Object.assign(blankConfig(), savedCfg || {});
     const saved = await kvGet('data');
