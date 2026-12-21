@@ -865,6 +865,21 @@
     });
   }
 
+  /* ---------------- 浮尘 ---------------- */
+  function makeEmbers() {
+    const box = $('#embers');
+    if (!box) return;
+    let html = '';
+    for (let i = 0; i < 18; i++) {
+      html += '<span style="left:' + (Math.random() * 100).toFixed(2) + 'vw;' +
+        'animation-duration:' + (Math.random() * 16 + 14).toFixed(1) + 's;' +
+        'animation-delay:-' + (Math.random() * 24).toFixed(1) + 's;' +
+        '--dx:' + (Math.random() * 120 - 60).toFixed(0) + 'px;' +
+        'width:' + (Math.random() * 2 + 3).toFixed(1) + 'px;height:' + (Math.random() * 2 + 3).toFixed(1) + 'px"></span>';
+    }
+    box.innerHTML = html;
+  }
+
   /* ---------------- 事件 ---------------- */
   function bind() {
     bindTilt();
@@ -959,6 +974,7 @@
   /* ---------------- 启动 ---------------- */
   async function init() {
     makeStars();
+    makeEmbers();
     const savedCfg = await kvGet('config');
     state.config = Object.assign(blankConfig(), savedCfg || {});
     const saved = await kvGet('data');
