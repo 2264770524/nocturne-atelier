@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 690 1000">
+  <defs>
+    <linearGradient id="csky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#9fdcff"/><stop offset=".55" stop-color="#d9f3ff"/><stop offset="1" stop-color="#fffbe6"/>
+    </linearGradient>
+    <linearGradient id="chill1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b9e6a1"/><stop offset="1" stop-color="#7cc576"/></linearGradient>
+    <linearGradient id="chill2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8ed282"/><stop offset="1" stop-color="#479a56"/></linearGradient>
+    <radialGradient id="cleaf" cx=".35" cy=".28" r=".8">
+      <stop offset="0" stop-color="#d8f5b8"/><stop offset=".5" stop-color="#77c96f"/><stop offset="1" stop-color="#2f7a45"/>
+    </radialGradient>
+    <radialGradient id="csun" cx=".5" cy=".5" r=".5">
+      <stop offset="0" stop-color="#fff6b0" stop-opacity=".95"/><stop offset=".5" stop-color="#ffe680" stop-opacity=".45"/><stop offset="1" stop-color="#ffe680" stop-opacity="0"/>
+    </radialGradient>
+    <path id="cloverLeaf" d="M0 -8 C-36 -62 -74 -112 -74 -164 C-74 -206 -42 -228 -8 -212 C-20 -256 -10 -298 0 -308 C10 -298 20 -256 8 -212 C42 -228 74 -206 74 -164 C74 -112 36 -62 0 -8 Z"/>
+    <g id="clover4">
+      <use href="#cloverLeaf"/><use href="#cloverLeaf" transform="rotate(90)"/>
+      <use href="#cloverLeaf" transform="rotate(180)"/><use href="#cloverLeaf" transform="rotate(270)"/>
+    </g>
+  </defs>
+  <rect width="690" height="1000" fill="url(#csky)"/>
+  <circle cx="545" cy="160" r="200" fill="url(#csun)"/>
+  <circle cx="545" cy="160" r="60" fill="#fff3b0"/>
+  <g stroke="#fff6c2" stroke-width="4" opacity=".65" stroke-linecap="round">
+    <path d="M545 60 V34"/><path d="M630 92 L650 72"/><path d="M660 160 H686"/>
+    <path d="M630 228 L650 248"/><path d="M462 92 L442 72"/>
+  </g>
+  <g fill="#ffffff" opacity=".92">
+    <ellipse cx="140" cy="170" rx="82" ry="26"/><ellipse cx="196" cy="150" rx="56" ry="25"/><ellipse cx="92" cy="160" rx="46" ry="20"/>
+    <ellipse cx="430" cy="270" rx="64" ry="20"/><ellipse cx="472" cy="256" rx="42" ry="18"/>
+    <ellipse cx="592" cy="336" rx="52" ry="16"/>
+  </g>
+  <g stroke="#4a7d5a" stroke-width="2.6" fill="none" opacity=".5" stroke-linecap="round">
+    <path d="M120 296 q12 -12 24 0 q12 -12 24 0"/><path d="M196 336 q9 -9 18 0 q9 -9 18 0"/>
+    <path d="M470 330 q10 -10 20 0 q10 -10 20 0"/>
+  </g>
+  <path d="M0 650 Q170 566 345 626 Q520 686 690 606 V1000 H0 Z" fill="url(#chill1)"/>
+  <path d="M0 770 Q182 700 362 748 Q540 796 690 726 V1000 H0 Z" fill="url(#chill2)"/>
+  <g fill="#ffffff" opacity=".85">
+    <circle cx="90" cy="880" r="9"/><circle cx="100" cy="872" r="7"/><circle cx="80" cy="872" r="7"/><circle cx="90" cy="874" r="5" fill="#ffe680"/>
+    <circle cx="600" cy="900" r="9"/><circle cx="610" cy="892" r="7"/><circle cx="590" cy="892" r="7"/><circle cx="600" cy="894" r="5" fill="#ffe680"/>
+    <circle cx="190" cy="950" r="8"/><circle cx="180" cy="942" r="6"/><circle cx="200" cy="942" r="6"/><circle cx="190" cy="944" r="4" fill="#ffe680"/>
+  </g>
+  <g transform="translate(345 476)">
+    <ellipse cx="0" cy="300" rx="120" ry="18" fill="#2f7a45" opacity=".22"/>
+    <path d="M0 40 C-12 130 -26 200 -6 280 C0 300 8 316 10 330" fill="none" stroke="#2f7a45" stroke-width="16" stroke-linecap="round"/>
+    <path d="M-6 180 C-50 170 -70 150 -84 120 C-52 128 -28 146 -12 172 Z" fill="#5aae63" stroke="#2f7a45" stroke-width="4"/>
+    <g fill="url(#cleaf)" stroke="#256238" stroke-width="6" stroke-linejoin="round">
+      <use href="#clover4" transform="scale(.92)"/>
+    </g>
+    <g stroke="#e6fbcb" stroke-width="3" fill="none" opacity=".75" stroke-linecap="round">
+      <path d="M0 -44 V-268"/><path d="M0 -44 V-268" transform="rotate(90)"/><path d="M0 -44 V-268" transform="rotate(180)"/><path d="M0 -44 V-268" transform="rotate(270)"/>
+    </g>
+    <circle cx="0" cy="-8" r="17" fill="#fbfdf1" stroke="#256238" stroke-width="4"/>
+    <g fill="#fffbe0" opacity=".95">
+      <circle cx="-196" cy="-214" r="6"/><circle cx="212" cy="-152" r="5"/><circle cx="-156" cy="126" r="5"/><circle cx="224" cy="118" r="6"/>
+    </g>
+  </g>
+  <g fill="#77c96f" stroke="#2f7a45" stroke-width="3" opacity=".9">
+    <use href="#clover4" transform="translate(110 800) scale(.28)"/>
+    <use href="#clover4" transform="translate(575 826) scale(.24)"/>
+    <use href="#clover4" transform="translate(470 930) scale(.2)"/>
+  </g>
+</svg>
