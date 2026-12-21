@@ -104,6 +104,7 @@
     data: { gallery: [], practice: [], reference: [] },
     refTag: '',
     galleryFilter: { q: '', tag: '', year: '' },
+    theme: 'gothic',
     lb: null,
   };
   const up = { type: 'gallery', file: null, previewUrl: '', mode: 'new', editId: null };
@@ -395,6 +396,93 @@
     }
   }
 
+  /* ---------------- 主题 ---------------- */
+  const THEMES = {
+    gothic: {
+      name: '夜祷画室 · 哥特',
+      fonts: '',
+      heroImg: 'assets/img/hero-madonna.jpg',
+      heroAlt: 'Bartolomé Esteban Murillo, Immaculate Conception, c. 1670',
+      eyebrow: 'SANCTA MARIA · ORA PRO NOBIS',
+      title: 'Nocturne Atelier',
+      latin: 'Ars longa, vita brevis',
+      sub: '每一幅画，都是一句未曾说出口的祷词',
+      plaque: '圣像 · 《无玷圣母》Bartolomé Esteban Murillo · c. 1670 · 公有领域',
+    },
+    clover: {
+      name: '四叶草 · 青春',
+      fonts: 'https://fonts.googleapis.com/css2?family=Quicksand:wght@500;700&family=ZCOOL+KuaiLe&display=swap',
+      heroImg: 'assets/img/hero-clover.svg',
+      heroAlt: '四叶草 · 晴天草地',
+      eyebrow: 'FOUR LEAF CLOVER · 青春手帖',
+      title: 'Clover Days',
+      latin: 'Carpe diem',
+      sub: '把每一个晴天，都夹进画本里',
+      plaque: '四叶草 · 幸运、夏天与一点小小的心动 · 晴天草地',
+    },
+    candy: {
+      name: '糖果洛丽塔 · 缤纷',
+      fonts: 'https://fonts.googleapis.com/css2?family=Pacifico&family=ZCOOL+KuaiLe&display=swap',
+      heroImg: 'assets/img/hero-candy.svg',
+      heroAlt: '糖果与蝴蝶结',
+      eyebrow: 'SWEET LOLITA · 糖果衣橱',
+      title: 'Candy Ribbon',
+      latin: 'Dulcis vita',
+      sub: '把今天过成一颗草莓夹心糖',
+      plaque: '糖果 · 丝带、草莓与蕾丝花边 · 今日份的甜',
+    },
+    y2k: {
+      name: '千禧网络 · Y2K',
+      fonts: 'https://fonts.googleapis.com/css2?family=Press+Start+2P&family=ZCOOL+QingKe+HuangYou&display=swap',
+      heroImg: 'assets/img/hero-y2k.svg',
+      heroAlt: 'Y2K · 铬星与网格',
+      eyebrow: '★ WELCOME 2 MY HOMEPAGE ★',
+      title: 'Nocturne 2000',
+      latin: 'Best viewed in 800×600',
+      sub: '~~ 我的练画小站 ~~ 永久免费 ~~ 正在建设中 ~~',
+      plaque: 'Made with Notepad · © 2000 · 最佳浏览分辨率 800×600',
+    },
+  };
+  const MAT_TINTS = {
+    gothic: [['#1b1430', '#0b0912'], ['#2c1018', '#12070b'], ['#0f1b30', '#080d16'], ['#122018', '#070c09']],
+    clover: [['#f4fbe9', '#dff2d2'], ['#fff9dd', '#f3eec2'], ['#e9f7ff', '#d5eefa']],
+    candy: [['#ffe8f5', '#ffc9e4'], ['#f1e4ff', '#dcc7ff'], ['#e2fbf5', '#bfefe6'], ['#fff6c9', '#ffebb0']],
+    y2k: [['#0b1a2e', '#040a14'], ['#170a2e', '#08040f'], ['#0a1e1a', '#04100d']],
+  };
+  const currentTheme = () => state.theme || 'gothic';
+
+  function applyTheme(name, silent) {
+    if (!THEMES[name]) name = 'gothic';
+    state.theme = name;
+    document.documentElement.dataset.theme = name;
+    try { localStorage.setItem('na-theme', name); } catch (e) { /* ignore */ }
+    const t = THEMES[name];
+    let fl = document.getElementById('themeFonts');
+    if (t.fonts) {
+      if (!fl) {
+        fl = document.createElement('link');
+        fl.id = 'themeFonts'; fl.rel = 'stylesheet';
+        document.head.appendChild(fl);
+      }
+      if (fl.href !== t.fonts) fl.href = t.fonts;
+    } else if (fl) { fl.remove(); }
+    const img = document.querySelector('.hero-icon .hero-painting');
+    if (img) {
+      if (img.getAttribute('src') !== t.heroImg) img.setAttribute('src', t.heroImg);
+      img.alt = t.heroAlt;
+    }
+    const setText = (sel, txt) => { const el = document.querySelector(sel); if (el && el.textContent !== txt) el.textContent = txt; };
+    setText('.hero-eyebrow', t.eyebrow);
+    setText('.hero-latin', t.latin);
+    setText('.hero-sub', t.sub);
+    setText('.hero-plaque span', t.plaque);
+    const ht = $('#heroTitle');
+    if (ht && ht.textContent !== t.title) ht.textContent = t.title;
+    $$('#themeMenu button').forEach((b) => b.classList.toggle('on', b.dataset.theme === name));
+    renderAll();
+    if (!silent) toast('✦ 已换上「' + t.name + '」');
+  }
+
   /* ---------------- 渲染 ---------------- */
   const RM = window.matchMedia('(prefers-reduced-motion: reduce)');
 
@@ -403,7 +491,7 @@
     const title = esc(it.title || '无名之画');
     const tags = (it.tags || []).slice(0, 3).map((t) => '<span>' + esc(t) + '</span>').join('');
     const blur = it.blur || '';
-    const tints = [['#1b1430', '#0b0912'], ['#2c1018', '#12070b'], ['#0f1b30', '#080d16'], ['#122018', '#070c09']];
+    const tints = MAT_TINTS[currentTheme()] || MAT_TINTS.gothic;
     let hh = 0;
     for (let k = 0; k < it.id.length; k++) hh = (hh * 31 + it.id.charCodeAt(k)) >>> 0;
     const tn = tints[hh % tints.length];
@@ -1624,6 +1712,19 @@
     $('#lbDelete').addEventListener('click', onDeleteClick);
     $('#lbEdit').addEventListener('click', () => { if (state.lb) { const b = state.lb; closeLightbox(); openEdit(b.type, b.id); } });
     $('#soundBtn').addEventListener('click', toggleSound);
+    const tbtn = $('#themeBtn'), tmenu = $('#themeMenu');
+    if (tbtn && tmenu) {
+      tbtn.addEventListener('click', (e) => { e.stopPropagation(); tmenu.hidden = !tmenu.hidden; });
+      tmenu.addEventListener('click', (e) => {
+        const b = e.target.closest('[data-theme]');
+        if (!b) return;
+        applyTheme(b.dataset.theme);
+        tmenu.hidden = true;
+      });
+      document.addEventListener('click', (e) => {
+        if (!tmenu.hidden && !(e.target.closest && e.target.closest('#themeWrap'))) tmenu.hidden = true;
+      });
+    }
     $('#lbPrev').addEventListener('click', (e) => { e.stopPropagation(); lbStep(-1); });
     $('#lbNext').addEventListener('click', (e) => { e.stopPropagation(); lbStep(1); });
     bindLbGestures();
@@ -1686,7 +1787,6 @@
     makeEmbers();
     makePetals();
     initFx();
-    initIntro();
     initTorch();
     initParallax();
     const savedCfg = await kvGet('config');
@@ -1705,6 +1805,10 @@
     renderAll();
     renderRefLinks();
     setSync('local');
+    let savedTheme = 'gothic';
+    try { savedTheme = localStorage.getItem('na-theme') || 'gothic'; } catch (e) { /* ignore */ }
+    applyTheme(savedTheme, true);
+    initIntro();
 
     if (ghReady()) {
       const ok = await pullRemote(true);
