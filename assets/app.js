@@ -832,8 +832,42 @@
     box.innerHTML = html;
   }
 
+  /* ---------------- 画框 3D 倾斜 ---------------- */
+  function bindTilt() {
+    let raf = 0;
+    let pending = null;
+    document.addEventListener('pointermove', (e) => {
+      if (e.pointerType === 'touch') return;
+      const card = e.target.closest && e.target.closest('.card--gallery');
+      if (!card) return;
+      const frame = card.querySelector('.frame');
+      if (!frame) return;
+      const r = frame.getBoundingClientRect();
+      const clamp = (v) => Math.max(-0.5, Math.min(0.5, v));
+      const px = clamp((e.clientX - r.left) / r.width - 0.5);
+      const py = clamp((e.clientY - r.top) / r.height - 0.5);
+      pending = [frame, px * 12, py * -9];
+      if (!raf) {
+        raf = requestAnimationFrame(() => {
+          raf = 0;
+          if (!pending) return;
+          pending[0].style.setProperty('--ry', pending[1].toFixed(1) + 'deg');
+          pending[0].style.setProperty('--rx', pending[2].toFixed(1) + 'deg');
+        });
+      }
+    });
+    document.addEventListener('pointerout', (e) => {
+      const card = e.target.closest && e.target.closest('.card--gallery');
+      if (!card) return;
+      if (card.contains(e.relatedTarget)) return;
+      const frame = card.querySelector('.frame');
+      if (frame) { frame.style.setProperty('--rx', '0deg'); frame.style.setProperty('--ry', '0deg'); }
+    });
+  }
+
   /* ---------------- 事件 ---------------- */
   function bind() {
+    bindTilt();
     $$('#tabs .tab').forEach((b) => { b.addEventListener('click', () => switchView(b.dataset.view)); });
     $$('[data-open-upload]').forEach((b) => { b.addEventListener('click', () => openUpload(b.dataset.openUpload)); });
     $('#fab').addEventListener('click', () => openUpload(state.view === 'vault' ? 'gallery' : state.view));
