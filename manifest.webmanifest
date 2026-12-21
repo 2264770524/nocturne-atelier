@@ -1,0 +1,16 @@
+{
+  "name": "Nocturne Atelier · 夜祷画室",
+  "short_name": "夜祷画室",
+  "description": "哥特西幻风私人练画档案馆：画廊、练习打卡、参考图收藏",
+  "lang": "zh-CN",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#07060c",
+  "theme_color": "#0a0813",
+  "icons": [
+    { "src": "assets/img/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "assets/img/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}
