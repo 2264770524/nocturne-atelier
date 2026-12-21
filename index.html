@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700&family=Cinzel+Decorative:wght@700;900&family=UnifrakturMaguntia&family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=Noto+Serif+SC:wght@400;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/style.css?v=9">
+<link rel="stylesheet" href="assets/style.css?v=10">
 </head>
 <body>
 
@@ -91,37 +91,25 @@
     <div class="petals" id="petals" aria-hidden="true"></div>
 
     <div class="hero">
-      <div class="hero-rays" aria-hidden="true"></div>
-      <div class="hero-stage">
-        <div class="candle candle-L" aria-hidden="true">
-          <i class="c-glow"></i><i class="c-flame"></i><i class="c-wick"></i><i class="c-wax"></i><i class="c-holder"></i>
-        </div>
-        <div class="hero-mid">
-          <div class="hero-window">
-            <svg class="hero-line" viewBox="0 0 360 240" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true">
-              <path pathLength="1" d="M40 232 V122 Q40 48 180 16 Q320 48 320 122 V232"/>
-              <path pathLength="1" d="M68 232 V126 Q68 70 180 42 Q292 70 292 126 V232" opacity=".6"/>
-              <path pathLength="1" d="M180 118 V232"/>
-              <path pathLength="1" d="M118 232 V158 Q118 126 148 108"/>
-              <path pathLength="1" d="M242 232 V158 Q242 126 212 108"/>
-              <circle pathLength="1" cx="180" cy="96" r="21"/>
-              <circle pathLength="1" cx="180" cy="96" r="10" opacity=".65"/>
-              <circle pathLength="1" cx="146" cy="86" r="11" opacity=".75"/>
-              <circle pathLength="1" cx="214" cy="86" r="11" opacity=".75"/>
-              <path pathLength="1" d="M20 232 H340" stroke-width="2"/>
-              <path d="M40 232 L34 222 L40 212 L46 222 Z" fill="currentColor" stroke="none" opacity=".8"/>
-              <path d="M320 232 L314 222 L320 212 L326 222 Z" fill="currentColor" stroke="none" opacity=".8"/>
-            </svg>
-            <svg class="hero-vine vine-l" viewBox="0 0 200 120" aria-hidden="true"><use href="#rose-spray"/></svg>
-            <svg class="hero-vine vine-r" viewBox="0 0 200 120" aria-hidden="true"><use href="#rose-spray"/></svg>
+      <div class="hero-frame">
+        <div class="hero-art">
+          <img class="hero-painting" src="assets/img/hero-friedrich.jpg" alt="Caspar David Friedrich, The Abbey in the Oakwood, 1809">
+          <div class="hero-shade" aria-hidden="true"></div>
+          <div class="hero-content">
+            <p class="hero-eyebrow">ANNO MMXXVI · 私人画室</p>
+            <h2 class="hero-title" id="heroTitle">Nocturne Atelier</h2>
+            <p class="hero-latin">Ars longa, vita brevis</p>
+            <p class="hero-sub">每一幅画，都是一句未曾说出口的祷词</p>
           </div>
-          <h2 class="hero-title" id="heroTitle">Gallery of Vows</h2>
-          <p class="hero-sub">每一幅画，都是一句未曾说出口的祷词</p>
-        </div>
-        <div class="candle candle-R" aria-hidden="true">
-          <i class="c-glow"></i><i class="c-flame"></i><i class="c-wick"></i><i class="c-wax"></i><i class="c-holder"></i>
+          <div class="candle hc-l" aria-hidden="true">
+            <i class="c-glow"></i><i class="c-flame"></i><i class="c-wick"></i><i class="c-wax"></i><i class="c-holder"></i>
+          </div>
+          <div class="candle hc-r" aria-hidden="true">
+            <i class="c-glow"></i><i class="c-flame"></i><i class="c-wick"></i><i class="c-wax"></i><i class="c-holder"></i>
+          </div>
         </div>
       </div>
+      <div class="hero-plaque"><span>背景 · 《橡树林修道院》Caspar David Friedrich · 1809 · 公有领域</span></div>
       <div class="hero-stats">
         <div class="stat"><svg class="stat-rose"><use href="#rose"/></svg><b id="statWorks">0</b><span>入藏作品</span></div>
         <div class="stat"><svg class="stat-rose"><use href="#rose"/></svg><b id="statStreak">0</b><span>连续祈绘 / 天</span></div>
@@ -326,6 +314,6 @@
 <canvas class="fx" id="fx" aria-hidden="true"></canvas>
 <div class="toast" id="toast" hidden></div>
 
-<script src="assets/app.js?v=9"></script>
+<script src="assets/app.js?v=10"></script>
 </body>
 </html>
