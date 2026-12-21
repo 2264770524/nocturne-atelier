@@ -1,5 +1,5 @@
 /* Nocturne Atelier · Service Worker */
-const VER = 'na-v12';
+const VER = 'na-v13';
 const SHELL = [
   './', './index.html', './manifest.webmanifest',
   './assets/style.css', './assets/app.js', './assets/frame.svg',
@@ -29,16 +29,28 @@ self.addEventListener('fetch', (e) => {
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
   if (url.origin !== location.origin) return;
-  e.respondWith(
-    caches.match(req, { ignoreSearch: true }).then((hit) => {
-      if (hit) return hit;
-      return fetch(req).then((res) => {
+  const isImg = /\.(png|jpe?g|webp|svg|ico)$/i.test(url.pathname);
+  if (isImg) {
+    // 图片：缓存优先
+    e.respondWith(
+      caches.match(req, { ignoreSearch: true }).then((hit) => hit || fetch(req).then((res) => {
         if (res && res.ok && res.type === 'basic') {
           const copy = res.clone();
           caches.open(VER).then((c) => c.put(req, copy)).catch(() => {});
         }
         return res;
-      }).catch(() => caches.match('./index.html'));
-    })
+      }))
+    );
+    return;
+  }
+  // 页面 / 脚本 / 样式：网络优先，离线回退缓存
+  e.respondWith(
+    fetch(req).then((res) => {
+      if (res && res.ok && res.type === 'basic') {
+        const copy = res.clone();
+        caches.open(VER).then((c) => c.put(req, copy)).catch(() => {});
+      }
+      return res;
+    }).catch(() => caches.match(req, { ignoreSearch: true }).then((hit) => hit || caches.match('./index.html')))
   );
 });
