@@ -665,6 +665,5 @@ input[type=date]{color-scheme:dark}
 /* v8.1 防止移动端横向拖动/露白 */
 html,body{max-width:100%;overflow-x:clip}
 @supports not (overflow-x:clip){html,body{overflow-x:hidden}}
-.stage{max-width:100%;overflow-x:clip}
 .g-row{max-width:100%}
 .card--gallery{max-width:100%}
