@@ -8,7 +8,10 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700&family=Cinzel+Decorative:wght@700;900&family=UnifrakturMaguntia&family=IM+Fell+English:ital@0;1&family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=Noto+Serif+SC:wght@400;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/style.css?v=11">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="assets/img/icon-192.png">
+<link rel="apple-touch-icon" href="assets/img/icon-180.png">
+<link rel="stylesheet" href="assets/style.css?v=12">
 </head>
 <body>
 
@@ -86,6 +89,7 @@
     <button class="tab" data-view="vault">圣器室</button>
   </nav>
   <div class="sync-pill" id="syncPill" title="同步状态">✦ 本地</div>
+  <button class="sound-btn" id="soundBtn" aria-label="环境音" title="烛火与风">♪</button>
 </header>
 
 <main class="stage">
@@ -145,7 +149,7 @@
     <div class="section-head">
       <h3>馆藏</h3>
       <div class="head-actions">
-        <button class="btn-ghost" id="recallBtn">✦ 拾起旧日之画</button>
+        <button class="btn-ghost" id="recallBtn">✦ 今日之祷</button>
         <button class="btn-gold" data-open-upload="gallery">＋ 入藏新作</button>
       </div>
     </div>
@@ -159,13 +163,24 @@
       <p>画布尚在等待第一笔。</p>
       <span>把完成的画作封存于此，它们会成为你的编年史。</span>
     </div>
+
+    <div class="chron-sec" id="chronSec">
+      <div class="section-head"><h3>编年史</h3></div>
+      <div class="chronicle" id="chronicle"></div>
+    </div>
   </section>
 
   <!-- ================= 练习 ================= -->
   <section class="view" id="view-practice" hidden>
-    <div class="section-head">
-      <h3>修习录</h3>
-      <button class="btn-gold" data-open-upload="practice">＋ 记一笔练习</button>
+    <div class="page-banner banner-practice">
+      <div class="page-banner-inner">
+        <p class="banner-eyebrow">LIBER EXERCITIORUM</p>
+        <h3>修习录</h3>
+        <p class="banner-latin">Labor omnia vincit</p>
+      </div>
+      <div class="page-banner-actions">
+        <button class="btn-gold" data-open-upload="practice">＋ 记一笔练习</button>
+      </div>
     </div>
 
     <div class="ritual">
@@ -211,9 +226,15 @@
 
   <!-- ================= 参考 ================= -->
   <section class="view" id="view-reference" hidden>
-    <div class="section-head">
-      <h3>缪斯之镜</h3>
-      <button class="btn-gold" data-open-upload="reference">＋ 收一张参考</button>
+    <div class="page-banner banner-reference">
+      <div class="page-banner-inner">
+        <p class="banner-eyebrow">SPECULUM MUSARUM</p>
+        <h3>缪斯之镜</h3>
+        <p class="banner-latin">Quaere et invenies</p>
+      </div>
+      <div class="page-banner-actions">
+        <button class="btn-gold" data-open-upload="reference">＋ 收一张参考</button>
+      </div>
     </div>
 
     <div class="panel ref-finder">
@@ -242,7 +263,13 @@
 
   <!-- ================= 圣器室 ================= -->
   <section class="view" id="view-vault" hidden>
-    <div class="section-head"><h3>圣器室</h3></div>
+    <div class="page-banner banner-vault">
+      <div class="page-banner-inner">
+        <p class="banner-eyebrow">SANCTUM SANCTORUM</p>
+        <h3>圣器室</h3>
+        <p class="banner-latin">Fides et opera</p>
+      </div>
+    </div>
 
     <div class="panel">
       <div class="panel-head"><h4>GitHub 圣契</h4></div>
@@ -338,6 +365,7 @@
       <p class="lb-note" id="lbNote"></p>
       <div class="lb-tags" id="lbTags"></div>
       <div class="lb-actions">
+        <button class="btn-ghost" id="lbEdit">✦ 修改</button>
         <button class="btn-ghost danger" id="lbDelete">移出收藏</button>
       </div>
     </div>
@@ -347,6 +375,6 @@
 <canvas class="fx" id="fx" aria-hidden="true"></canvas>
 <div class="toast" id="toast" hidden></div>
 
-<script src="assets/app.js?v=11"></script>
+<script src="assets/app.js?v=12"></script>
 </body>
 </html>
