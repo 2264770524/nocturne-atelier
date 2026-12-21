@@ -667,3 +667,73 @@ html,body{max-width:100%;overflow-x:clip}
 @supports not (overflow-x:clip){html,body{overflow-x:hidden}}
 .g-row{max-width:100%}
 .card--gallery{max-width:100%}
+
+/* ============================================================
+   v9 · 祭坛画主视觉（名画 + 鎏金大画框）
+   ============================================================ */
+.hero{padding:22px 0 10px;text-align:center}
+.hero-rule{margin-top:26px}
+.hero-frame{position:relative;display:block;border:26px solid transparent;
+  border-image:url("frame.svg") 60 / 26px / 0 stretch;background:#0b0912;
+  box-shadow:
+    0 0 0 1px #0c0803,
+    0 14px 26px rgba(0,0,0,.6),
+    0 46px 92px -10px rgba(0,0,0,.92),
+    0 0 90px rgba(201,165,98,.14)}
+.hero-art{position:relative;overflow:hidden;aspect-ratio:1600 / 860;background:#08070d}
+.hero-painting{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 40%;
+  filter:saturate(.8) contrast(1.1) brightness(.76)}
+.hero-shade{position:absolute;inset:0;pointer-events:none;
+  background:
+    radial-gradient(ellipse 66% 58% at 50% 44%, rgba(8,6,14,.26) 0%, rgba(8,6,14,.05) 55%, rgba(8,6,14,.74) 100%),
+    linear-gradient(180deg, rgba(8,6,14,.72) 0%, rgba(8,6,14,.12) 26%, rgba(8,6,14,.16) 56%, rgba(8,6,14,.95) 100%)}
+.hero-shade::after{content:"";position:absolute;inset:0;
+  background:radial-gradient(ellipse 52% 42% at 50% 42%, rgba(255,196,110,.18), transparent 70%);
+  mix-blend-mode:screen}
+.hero-content{position:absolute;inset:0;z-index:2;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  padding:18px 16px;text-align:center}
+.hero-eyebrow{font-family:Cinzel,var(--display);font-size:.62rem;letter-spacing:.44em;text-indent:.44em;
+  color:#d8c28c;text-shadow:0 1px 8px rgba(0,0,0,.95);margin-bottom:10px;
+  animation:fadeUp .7s ease .5s both}
+.hero.settled .hero-eyebrow{animation:none}
+.hero-title{position:relative;z-index:2;margin-top:0;
+  font-family:"Cinzel Decorative",var(--display);font-weight:700;
+  font-size:clamp(1.55rem,6vw,4rem);letter-spacing:.06em;line-height:1.16;
+  background:linear-gradient(180deg,#fff5dc 0%,#f0d9a2 28%,#d6b26c 55%,#8f6c31 100%);
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+  filter:drop-shadow(0 2px 2px rgba(0,0,0,.85)) drop-shadow(0 0 26px rgba(255,205,120,.45))}
+.hero-latin{margin-top:10px;font-family:var(--serif-en);font-style:italic;font-size:.86rem;letter-spacing:.3em;
+  color:#cdb889;text-shadow:0 1px 6px rgba(0,0,0,.95);
+  animation:fadeUp .7s ease 1.35s both}
+.hero.settled .hero-latin{animation:none}
+.hero-sub{margin-top:5px;font-family:var(--serif-cn);font-size:.72rem;letter-spacing:.34em;text-indent:.34em;
+  color:#b0a386;text-shadow:0 1px 6px rgba(0,0,0,.95);animation:fadeUp .7s ease 1.55s both}
+.hero.settled .hero-sub{animation:none}
+
+/* 画前蜡烛 */
+.hero-art .candle{position:absolute;bottom:4px;z-index:3;width:46px}
+.hero-art .hc-l{left:5%}
+.hero-art .hc-r{right:5%}
+
+/* 画作说明牌 */
+.hero-plaque{margin:14px auto 0;display:flex;justify-content:center}
+.hero-plaque span{font-size:.58rem;letter-spacing:.2em;color:#a99a78;
+  background:linear-gradient(180deg,#33280f,#191205);border:1px solid #8f6c31;
+  padding:5px 18px;box-shadow:0 5px 14px rgba(0,0,0,.7),inset 0 1px 0 rgba(255,236,180,.2)}
+
+@media (max-width:760px){
+  .hero{padding:14px 0 6px}
+  .hero-frame{border-width:15px;border-image-width:15px}
+  .hero-art{aspect-ratio:4 / 4.7}
+  .hero-painting{object-position:50% 38%}
+  .hero-content{padding:12px 10px}
+  .hero-eyebrow{font-size:.5rem;letter-spacing:.26em;text-indent:.26em;margin-bottom:6px}
+  .hero-title{font-size:clamp(1.42rem,7vw,2.2rem);letter-spacing:.04em}
+  .hero-latin{font-size:.66rem;letter-spacing:.2em;margin-top:6px}
+  .hero-sub{font-size:.6rem;letter-spacing:.2em;text-indent:.2em}
+  .hero-art .candle{transform:scale(.56);bottom:0}
+  .hero-art .hc-l{left:-4px}
+  .hero-art .hc-r{right:-4px}
+  .hero-plaque span{font-size:.48rem;letter-spacing:.08em;padding:4px 10px}
+  .hero-stats{margin-top:18px}
+}
