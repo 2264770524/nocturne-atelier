@@ -813,3 +813,106 @@ html,body{max-width:100%;overflow-x:clip}
   .relic img{width:84px}
   .relic{gap:12px}
 }
+
+/* ============================================================
+   v11 · 修复 + 编年史 + 页眉名画 + 音效 + 雾门 + 哥特强化
+   ============================================================ */
+
+/* 顶部音效按钮 */
+.sound-btn{width:34px;height:34px;flex:none;border-radius:50%;border:1px solid var(--gold-dim);
+  background:rgba(201,165,98,.05);color:var(--gold-hi);cursor:pointer;font-size:.9rem;line-height:1;
+  display:flex;align-items:center;justify-content:center;transition:.25s;padding:0;touch-action:manipulation}
+.sound-btn:hover{border-color:var(--gold);box-shadow:0 0 14px rgba(201,165,98,.3)}
+.sound-btn:active{transform:scale(.92)}
+.sound-btn.on{color:#1c1408;background:linear-gradient(180deg,#ecd29a,#c9a562);border-color:#f0dcaa;box-shadow:0 0 16px rgba(201,165,98,.45)}
+
+/* 页眉名画横幅 */
+.page-banner{position:relative;overflow:hidden;margin:18px 0 22px;border:1px solid rgba(201,165,98,.24);
+  display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap;
+  padding:28px 26px 20px;min-height:176px;background:#0d0a16 center 30%/cover no-repeat;
+  box-shadow:inset 0 0 120px rgba(0,0,0,.82),0 20px 50px rgba(0,0,0,.5)}
+.page-banner::before{content:"";position:absolute;inset:0;pointer-events:none;
+  background:linear-gradient(180deg,rgba(8,6,14,.42) 0%,rgba(8,6,14,.42) 38%,rgba(8,6,14,.94) 100%)}
+.page-banner::after{content:"";position:absolute;inset:6px;border:1px solid rgba(201,165,98,.22);pointer-events:none}
+.page-banner-inner{position:relative;z-index:1;text-align:left}
+.banner-eyebrow{font-family:"IM Fell English",var(--display);font-size:.58rem;letter-spacing:.4em;text-indent:.4em;
+  color:#cdb889;margin-bottom:4px;text-shadow:0 1px 6px rgba(0,0,0,.9)}
+.page-banner h3{font-family:"Cinzel Decorative",var(--display);font-weight:700;font-size:clamp(1.25rem,3.2vw,2rem);
+  letter-spacing:.14em;color:var(--gold-hi);text-shadow:0 2px 14px rgba(0,0,0,.9),0 0 24px rgba(201,165,98,.3)}
+.banner-latin{font-family:"IM Fell English",var(--serif-en);font-style:italic;font-size:.8rem;letter-spacing:.18em;
+  color:#c9b685;margin-top:4px;text-shadow:0 1px 6px rgba(0,0,0,.9)}
+.page-banner-actions{position:relative;z-index:1}
+.banner-practice{background-image:url("img/banner-angelico.jpg")}
+.banner-reference{background-image:url("img/banner-crivelli.jpg");background-position:50% 20%}
+.banner-vault{background-image:url("img/hero-friedrich.jpg");background-position:50% 45%}
+
+/* 编年史 */
+.chron-sec{margin-top:38px}
+.chronicle{display:flex;flex-direction:column;gap:30px}
+.chron-year{display:grid;grid-template-columns:96px 1fr;gap:16px;align-items:start}
+.chron-year-num{font-family:"Cinzel Decorative",var(--display);font-size:1.02rem;letter-spacing:.1em;color:var(--gold);
+  line-height:1.2;text-align:right;padding:6px 12px 0 0;border-right:1px solid var(--gold-dim)}
+.chron-year-num small{display:block;font-family:var(--display);font-size:.58rem;letter-spacing:.24em;color:var(--muted);margin-top:2px}
+.chron-list{display:flex;flex-wrap:wrap;gap:10px}
+.chron-item{display:flex;align-items:center;gap:9px;padding:5px 12px 5px 5px;cursor:pointer;text-align:left;color:inherit;
+  background:linear-gradient(180deg,rgba(28,22,44,.85),rgba(12,10,21,.92));border:1px solid var(--gold-faint);transition:.28s}
+.chron-item:hover{border-color:var(--gold-dim);box-shadow:0 8px 22px rgba(0,0,0,.5)}
+.chron-item:active{transform:scale(.97)}
+.chron-thumb{width:38px;height:38px;flex:none;padding:2px;display:block;
+  background:linear-gradient(135deg,#f3e3b7,#c9a562 35%,#8a6a30 68%,#3a2a10)}
+.chron-thumb img{width:100%;height:100%;object-fit:cover;display:block;background:#0b0912}
+.chron-info{display:flex;flex-direction:column;line-height:1.35;min-width:0}
+.chron-info b{font-family:var(--display);font-size:.62rem;letter-spacing:.16em;color:var(--gold)}
+.chron-info i{font-style:normal;font-size:.78rem;color:var(--ink);letter-spacing:.04em;max-width:148px;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* 撤销提示 */
+.toast.undo{display:flex;align-items:center;gap:14px}
+.toast-btn{background:none;border:1px solid var(--gold);color:var(--gold-hi);padding:3px 12px;font-size:.74rem;
+  letter-spacing:.14em;cursor:pointer;border-radius:2px;transition:.2s;flex:none}
+.toast-btn:hover{background:rgba(201,165,98,.18)}
+.toast-btn:active{transform:scale(.95)}
+
+/* 灯箱雾门 */
+.lightbox::before{content:"";position:absolute;inset:0;pointer-events:none;opacity:0;z-index:2;
+  background:radial-gradient(ellipse at 50% 45%, rgba(255,242,214,.5) 0%, rgba(214,196,166,.22) 38%, rgba(160,150,150,0) 68%)}
+.lightbox.fog::before{animation:fogSweep 1s ease-out}
+@keyframes fogSweep{0%{opacity:0;transform:scale(.9)}22%{opacity:1}100%{opacity:0;transform:scale(1.25)}}
+
+#lbDelete.arming{color:#ffd7a8;border-color:#e8b06a;background:rgba(190,110,40,.25);box-shadow:0 0 16px rgba(230,160,80,.35)}
+
+/* 哥特强化：区段标题菱形、面板角花、页面暗纹、导航分隔 */
+.section-head{position:relative}
+.section-head::after{content:"◆";position:absolute;left:50%;bottom:-8px;transform:translateX(-50%);
+  font-size:.42rem;color:var(--gold);background:var(--bg1);padding:0 10px;line-height:1;
+  text-shadow:0 0 10px rgba(201,165,98,.8)}
+.panel::after{content:"";position:absolute;inset:9px;pointer-events:none;opacity:.55;
+  background:
+    linear-gradient(var(--gold),var(--gold)) top left / 14px 1px no-repeat,
+    linear-gradient(var(--gold),var(--gold)) top left / 1px 14px no-repeat,
+    linear-gradient(var(--gold),var(--gold)) top right / 14px 1px no-repeat,
+    linear-gradient(var(--gold),var(--gold)) top right / 1px 14px no-repeat,
+    linear-gradient(var(--gold),var(--gold)) bottom left / 14px 1px no-repeat,
+    linear-gradient(var(--gold),var(--gold)) bottom left / 1px 14px no-repeat,
+    linear-gradient(var(--gold),var(--gold)) bottom right / 14px 1px no-repeat,
+    linear-gradient(var(--gold),var(--gold)) bottom right / 1px 14px no-repeat}
+body::before{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;opacity:.55;
+  background-image:
+    repeating-linear-gradient(45deg, rgba(201,165,98,.022) 0 1px, transparent 1px 20px),
+    repeating-linear-gradient(-45deg, rgba(201,165,98,.022) 0 1px, transparent 1px 20px)}
+.tab + .tab::before{content:"✦";position:absolute;left:-9px;top:50%;transform:translateY(-50%);
+  font-size:.34rem;color:var(--gold-dim);text-indent:0;line-height:1}
+
+@media (max-width:760px){
+  .page-banner{min-height:132px;padding:18px 14px 14px;margin:12px 0 16px}
+  .banner-eyebrow{font-size:.5rem;letter-spacing:.26em;text-indent:.26em}
+  .page-banner h3{font-size:1.2rem}
+  .banner-latin{font-size:.66rem}
+  .chron-year{grid-template-columns:66px 1fr;gap:10px}
+  .chron-year-num{font-size:.8rem;padding-right:8px}
+  .chron-thumb{width:30px;height:30px}
+  .chron-info i{max-width:110px;font-size:.72rem}
+  .chron-item{padding:4px 9px 4px 4px;gap:7px}
+  .tab + .tab::before{display:none}
+  .sound-btn{width:30px;height:30px;font-size:.8rem}
+}
