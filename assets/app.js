@@ -103,6 +103,7 @@
     config: blankConfig(),
     data: { gallery: [], practice: [], reference: [] },
     refTag: '',
+    galleryFilter: { q: '', tag: '', year: '' },
     lb: null,
   };
   const up = { type: 'gallery', file: null, previewUrl: '', mode: 'new', editId: null };
@@ -438,14 +439,58 @@
   }
 
   /* 井格挂画：按宽高比分行，每行等高，不裁画 */
+  function galleryMatched() {
+    const f = state.galleryFilter;
+    const q = (f.q || '').toLowerCase();
+    return state.data.gallery.slice().sort(byDateDesc).filter((it) => {
+      if (f.tag && (it.tags || []).indexOf(f.tag) < 0) return false;
+      if (f.year && (it.date || '').slice(0, 4) !== f.year) return false;
+      if (q) {
+        const hay = [it.title || '', (it.tags || []).join(' '), it.note || '', it.date || ''].join(' ').toLowerCase();
+        if (hay.indexOf(q) < 0) return false;
+      }
+      return true;
+    });
+  }
+
+  function renderGalleryFilter() {
+    const bar = $('#galleryFilter');
+    if (!bar) return;
+    const all = state.data.gallery;
+    const f = state.galleryFilter;
+    bar.hidden = all.length === 0;
+    const tags = {};
+    for (const it of all) for (const t of (it.tags || [])) tags[t] = (tags[t] || 0) + 1;
+    const years = {};
+    for (const it of all) { const y = (it.date || '').slice(0, 4); if (y) years[y] = (years[y] || 0) + 1; }
+    if (f.tag && !tags[f.tag]) f.tag = '';
+    if (f.year && !years[f.year]) f.year = '';
+    const tagList = Object.entries(tags).sort((a, b) => b[1] - a[1]);
+    $('#galleryTagChips').innerHTML = tagList.length
+      ? '<button type="button" data-gall="1" class="' + (!f.tag ? 'on' : '') + '">全部</button>' +
+        tagList.map(([t, n]) => '<button type="button" data-gtag="' + esc(t) + '" class="' + (f.tag === t ? 'on' : '') + '">' + esc(t) + ' <small>' + n + '</small></button>').join('')
+      : '';
+    $('#galleryYearChips').innerHTML = Object.keys(years).sort((a, b) => b.localeCompare(a))
+      .map((y) => '<button type="button" data-gyear="' + y + '" class="' + (f.year === y ? 'on' : '') + '">' + y + ' <small>' + years[y] + '</small></button>').join('');
+    $('#galleryClear').hidden = !(f.q || f.tag || f.year);
+    const qEl = $('#galleryQuery');
+    if (qEl && qEl.value !== f.q) qEl.value = f.q;
+  }
+
   function layoutGallery() {
     const grid = $('#galleryGrid');
     if (!grid) return;
     if (!grid.clientWidth && state.view !== 'gallery') return;
-    const list = state.data.gallery.slice().sort(byDateDesc);
-    $('#galleryEmpty').hidden = list.length > 0;
+    const all = state.data.gallery;
+    const list = galleryMatched();
     const wall = $('.wall');
+    $('#galleryEmpty').hidden = all.length > 0;
+    $('#galleryNoMatch').hidden = !(all.length > 0 && list.length === 0);
     if (wall) wall.hidden = list.length === 0;
+    const cnt = $('#galleryCount');
+    if (cnt) cnt.textContent = all.length ? (list.length === all.length ? '共 ' + all.length + ' 幅' : '筛出 ' + list.length + ' / ' + all.length + ' 幅') : '';
+    const f = state.galleryFilter;
+    grid.classList.toggle('no-anim', !!(f.q || f.tag || f.year));
     if (!list.length) { grid.innerHTML = ''; return; }
 
     const mob = window.matchMedia('(max-width:760px)').matches;
@@ -487,7 +532,11 @@
     grid.innerHTML = html;
   }
 
-  function renderGallery() { layoutGallery(); }
+
+  function renderGallery() {
+    renderGalleryFilter();
+    layoutGallery();
+  }
 
   function renderPractice() {
     const list = state.data.practice.slice().sort(byDateDesc);
@@ -1479,6 +1528,21 @@
         renderReference();
       }
     });
+
+    // 画廊筛选
+    const gq = $('#galleryQuery');
+    if (gq) gq.addEventListener('input', () => { state.galleryFilter.q = gq.value.trim(); renderGallery(); });
+    const gbar = $('#galleryFilter');
+    if (gbar) gbar.addEventListener('click', (e) => {
+      const allBtn = e.target.closest('[data-gall]');
+      if (allBtn) { state.galleryFilter = { q: '', tag: '', year: '' }; renderGallery(); return; }
+      const tg = e.target.closest('[data-gtag]');
+      if (tg) { state.galleryFilter.tag = state.galleryFilter.tag === tg.dataset.gtag ? '' : tg.dataset.gtag; renderGallery(); return; }
+      const yr = e.target.closest('[data-gyear]');
+      if (yr) { state.galleryFilter.year = state.galleryFilter.year === yr.dataset.gyear ? '' : yr.dataset.gyear; renderGallery(); }
+    });
+    const gclear = $('#galleryClear');
+    if (gclear) gclear.addEventListener('click', () => { state.galleryFilter = { q: '', tag: '', year: '' }; renderGallery(); });
 
     // 弹窗关闭
     $('#uploadModal').addEventListener('click', (e) => { if (e.target === e.currentTarget) closeUpload(); });
