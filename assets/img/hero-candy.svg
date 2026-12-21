@@ -1,0 +1,77 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 690 1000">
+  <defs>
+    <pattern id="cstripe" width="92" height="92" patternUnits="userSpaceOnUse">
+      <rect width="92" height="92" fill="#fff2fa"/>
+      <rect x="0" width="46" height="92" fill="#ffd9ef"/>
+    </pattern>
+    <pattern id="cdots" width="70" height="70" patternUnits="userSpaceOnUse">
+      <circle cx="20" cy="20" r="5" fill="#ffffff" opacity=".8"/>
+      <circle cx="55" cy="52" r="4" fill="#ffffff" opacity=".65"/>
+      <circle cx="38" cy="12" r="3" fill="#ffe680" opacity=".8"/>
+    </pattern>
+    <linearGradient id="cbg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffe3f4"/><stop offset=".6" stop-color="#fff0fa"/><stop offset="1" stop-color="#fff7fd"/>
+    </linearGradient>
+    <radialGradient id="cbow" cx=".3" cy=".25" r=".9">
+      <stop offset="0" stop-color="#ffd3ea"/><stop offset=".45" stop-color="#ff8fc0"/><stop offset="1" stop-color="#e05a94"/>
+    </radialGradient>
+    <radialGradient id="clolly" cx=".35" cy=".3" r=".75">
+      <stop offset="0" stop-color="#ffffff"/><stop offset=".4" stop-color="#ffd1e9"/><stop offset="1" stop-color="#ff8fc0"/>
+    </radialGradient>
+    <radialGradient id="ccandy" cx=".35" cy=".3" r=".8">
+      <stop offset="0" stop-color="#f6f0ff"/><stop offset=".5" stop-color="#cdb4ff"/><stop offset="1" stop-color="#9b78e8"/>
+    </radialGradient>
+    <path id="heart" d="M0 10 C-26 -14 -54 -26 -66 -44 C-84 -72 -62 -100 -32 -96 C-14 -94 -4 -82 0 -70 C4 -82 14 -94 32 -96 C62 -100 84 -72 66 -44 C54 -26 26 -14 0 10 Z"/>
+    <path id="star5" d="M0 -34 L10 -10 L36 -10 L15 6 L23 32 L0 16 L-23 32 L-15 6 L-36 -10 L-10 -10 Z"/>
+    <path id="bowLoop" d="M0 0 C-24 -46 -104 -70 -140 -44 C-170 -22 -150 40 -108 42 C-68 44 -24 24 0 0 Z"/>
+  </defs>
+  <rect width="690" height="1000" fill="url(#cstripe)"/>
+  <rect width="690" height="1000" fill="url(#cdots)"/>
+  <rect x="0" y="0" width="690" height="1000" fill="url(#cbg)" opacity=".35"/>
+  <!-- 顶部蕾丝 -->
+  <g fill="#ffffff" stroke="#ffb9da" stroke-width="3">
+    <path d="M0 0 H690 V46 Q662 78 632 46 Q602 78 572 46 Q542 78 512 46 Q482 78 452 46 Q422 78 392 46 Q362 78 332 46 Q302 78 272 46 Q242 78 212 46 Q182 78 152 46 Q122 78 92 46 Q62 78 32 46 Q16 62 0 46 Z"/>
+  </g>
+  <!-- 主蝴蝶结 -->
+  <g transform="translate(345 380)">
+    <ellipse cx="0" cy="210" rx="210" ry="30" fill="#e05a94" opacity=".14"/>
+    <path d="M-8 16 C-80 120 -140 200 -168 292 L-96 318 C-82 236 -40 140 6 44 Z" fill="#ff8fc0" stroke="#d2538a" stroke-width="5" stroke-linejoin="round"/>
+    <path d="M8 16 C80 120 140 200 168 292 L96 318 C82 236 40 140 -6 44 Z" fill="#ff8fc0" stroke="#d2538a" stroke-width="5" stroke-linejoin="round"/>
+    <use href="#bowLoop" fill="url(#cbow)" stroke="#c94a80" stroke-width="6"/>
+    <use href="#bowLoop" fill="url(#cbow)" stroke="#c94a80" stroke-width="6" transform="scale(-1 1)"/>
+    <ellipse cx="0" cy="0" rx="36" ry="44" fill="#ffb3d6" stroke="#c94a80" stroke-width="6"/>
+    <path d="M-18 -16 C-6 -26 8 -26 18 -14" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".85"/>
+    <g fill="#fff" opacity=".7">
+      <ellipse cx="-96" cy="-26" rx="34" ry="14" transform="rotate(-18 -96 -26)"/>
+      <ellipse cx="96" cy="-26" rx="34" ry="14" transform="rotate(18 96 -26)"/>
+    </g>
+    <use href="#star5" fill="#ffe680" stroke="#e6a93c" stroke-width="3" transform="translate(0 -96) scale(.9)"/>
+  </g>
+  <!-- 棒棒糖 -->
+  <g transform="translate(150 720)">
+    <rect x="-10" y="70" width="20" height="230" rx="10" fill="#fff" stroke="#ffb9da" stroke-width="5"/>
+    <circle cx="0" cy="-10" r="100" fill="url(#clolly)" stroke="#e05a94" stroke-width="7"/>
+    <path d="M0 -10 m-64 0 a64 64 0 1 1 64 64 a48 48 0 1 0 -48 -48 a32 32 0 1 1 32 32 a16 16 0 1 0 -16 -16" fill="none" stroke="#ff6fa5" stroke-width="11" stroke-linecap="round"/>
+    <circle cx="-22" cy="-56" r="8" fill="#fff"/>
+  </g>
+  <!-- 包裹糖果 -->
+  <g transform="translate(528 760) rotate(-12)">
+    <ellipse cx="0" cy="110" rx="120" ry="16" fill="#9b78e8" opacity=".16"/>
+    <path d="M-90 0 L-170 -44 L-170 44 Z" fill="#cdb4ff" stroke="#8f68d8" stroke-width="5" stroke-linejoin="round"/>
+    <path d="M90 0 L170 -44 L170 44 Z" fill="#cdb4ff" stroke="#8f68d8" stroke-width="5" stroke-linejoin="round"/>
+    <ellipse cx="0" cy="0" rx="98" ry="64" fill="url(#ccandy)" stroke="#8f68d8" stroke-width="6"/>
+    <path d="M-60 -30 C-30 -52 30 -52 60 -30" fill="none" stroke="#fff" stroke-width="10" stroke-linecap="round" opacity=".7"/>
+    <path d="M-66 22 H66 M-66 44 H66" stroke="#ff8fc0" stroke-width="8" opacity=".8" transform="translate(0 -16)"/>
+  </g>
+  <!-- 爱心与星星 -->
+  <use href="#heart" fill="#ff6fa5" stroke="#d2538a" stroke-width="4" transform="translate(110 310) scale(.8) rotate(-14)"/>
+  <use href="#heart" fill="#ffd3ea" stroke="#ff8fc0" stroke-width="4" transform="translate(590 230) scale(.62) rotate(12)"/>
+  <use href="#heart" fill="#ffe680" stroke="#e6a93c" stroke-width="4" transform="translate(590 520) scale(.8) rotate(8)"/>
+  <use href="#star5" fill="#ffffff" stroke="#ffb9da" stroke-width="3" transform="translate(96 520) scale(.7)"/>
+  <use href="#star5" fill="#ffd3ea" stroke="#ff8fc0" stroke-width="3" transform="translate(330 190) scale(.55)"/>
+  <use href="#star5" fill="#ffe680" stroke="#e6a93c" stroke-width="3" transform="translate(236 620) scale(.5)"/>
+  <!-- 底部蕾丝 -->
+  <g fill="#ffffff" stroke="#ffb9da" stroke-width="3">
+    <path d="M0 1000 V960 Q28 928 56 960 Q84 928 112 960 Q140 928 168 960 Q196 928 224 960 Q252 928 280 960 Q308 928 336 960 Q364 928 392 960 Q420 928 448 960 Q476 928 504 960 Q532 928 560 960 Q588 928 616 960 Q644 928 672 960 Q686 944 690 960 V1000 Z"/>
+  </g>
+</svg>
