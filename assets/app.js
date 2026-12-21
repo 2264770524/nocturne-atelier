@@ -1,0 +1,925 @@
+/* ============================================================
+   Nocturne Atelier · 夜祷画室
+   本地存储: IndexedDB  ·  远端存档: GitHub Contents API
+   ============================================================ */
+(function () {
+  'use strict';
+
+  /* ---------------- 小工具 ---------------- */
+  const $ = (s, r) => (r || document).querySelector(s);
+  const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
+  const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const pad = (n) => String(n).padStart(2, '0');
+  const fmtDate = (d) => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+  const todayStr = () => fmtDate(new Date());
+  const TYPES = ['gallery', 'practice', 'reference'];
+
+  /* ---------------- IndexedDB ---------------- */
+  const DB_NAME = 'nocturne-atelier';
+  const ST_KV = 'kv';
+  const ST_BLOB = 'blobs';
+  let dbPromise = null;
+  const localUrls = new Map();
+
+  function db() {
+    if (!dbPromise) {
+      dbPromise = new Promise((res, rej) => {
+        if (!window.indexedDB) return rej(new Error('no indexedDB'));
+        const rq = indexedDB.open(DB_NAME, 1);
+        rq.onupgradeneeded = () => {
+          const d = rq.result;
+          if (!d.objectStoreNames.contains(ST_KV)) d.createObjectStore(ST_KV);
+          if (!d.objectStoreNames.contains(ST_BLOB)) d.createObjectStore(ST_BLOB);
+        };
+        rq.onsuccess = () => res(rq.result);
+        rq.onerror = () => rej(rq.error);
+      });
+    }
+    return dbPromise;
+  }
+  function txGet(store, key) {
+    return db().then((d) => new Promise((res, rej) => {
+      const t = d.transaction(store, 'readonly');
+      const rq = t.objectStore(store).get(key);
+      rq.onsuccess = () => res(rq.result);
+      rq.onerror = () => rej(rq.error);
+    }));
+  }
+  function txPut(store, key, val) {
+    return db().then((d) => new Promise((res, rej) => {
+      const t = d.transaction(store, 'readwrite');
+      t.objectStore(store).put(val, key);
+      t.oncomplete = () => res(true);
+      t.onerror = () => rej(t.error);
+    }));
+  }
+  function txDel(store, key) {
+    return db().then((d) => new Promise((res, rej) => {
+      const t = d.transaction(store, 'readwrite');
+      t.objectStore(store).delete(key);
+      t.oncomplete = () => res(true);
+      t.onerror = () => rej(t.error);
+    }));
+  }
+  async function kvGet(key) {
+    try { return await txGet(ST_KV, key); }
+    catch (e) { try { const v = localStorage.getItem('na:' + key); return v ? JSON.parse(v) : undefined; } catch (e2) { return undefined; } }
+  }
+  async function kvSet(key, val) {
+    try { await txPut(ST_KV, key, val); }
+    catch (e) { try { localStorage.setItem('na:' + key, JSON.stringify(val)); } catch (e2) { /* ignore */ } }
+  }
+  const blobGet = (id) => txGet(ST_BLOB, id).catch(() => null);
+  const blobSet = (id, b) => txPut(ST_BLOB, id, b).catch(() => false);
+  const blobDel = (id) => txDel(ST_BLOB, id).catch(() => false);
+
+  async function loadLocalBlobs() {
+    try {
+      const d = await db();
+      await new Promise((res) => {
+        const t = d.transaction(ST_BLOB, 'readonly');
+        const rq = t.objectStore(ST_BLOB).openCursor();
+        rq.onsuccess = () => {
+          const c = rq.result;
+          if (c) {
+            if (c.value instanceof Blob) localUrls.set(c.key, URL.createObjectURL(c.value));
+            c.continue();
+          } else res();
+        };
+        rq.onerror = () => res();
+      });
+    } catch (e) { /* ignore */ }
+  }
+
+  /* ---------------- 状态 ---------------- */
+  const blankConfig = () => ({ owner: '', repo: '', branch: 'main', token: '' });
+  const state = {
+    view: 'gallery',
+    config: blankConfig(),
+    data: { gallery: [], practice: [], reference: [] },
+    refTag: '',
+    lb: null,
+  };
+  const up = { type: 'gallery', file: null, previewUrl: '' };
+
+  function parseTags(s) {
+    return String(s || '').split(/[,，、\s]+/).map((x) => x.trim()).filter(Boolean).slice(0, 12);
+  }
+  const byDateDesc = (a, b) => (b.date || '').localeCompare(a.date || '') || (b.created || 0) - (a.created || 0);
+  const imgSrc = (it) => localUrls.get(it.id) || it.file || '';
+
+  function persistData() { return kvSet('data', state.data); }
+
+  /* ---------------- 状态提示 ---------------- */
+  const syncPill = $('#syncPill');
+  function setSync(mode, msg) {
+    syncPill.className = 'sync-pill' + (mode === 'ok' ? ' ok' : mode === 'err' ? ' err' : mode === 'busy' ? ' busy' : '');
+    syncPill.textContent = mode === 'ok' ? '✦ 已同步' : mode === 'busy' ? '◌ 同步中' : mode === 'err' ? '✕ 同步失败' : '✦ 本地';
+    syncPill.title = msg || '';
+  }
+  let toastTimer = null;
+  function toast(msg, kind) {
+    const t = $('#toast');
+    t.textContent = msg;
+    t.className = 'toast' + (kind ? ' ' + kind : '');
+    t.hidden = false;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => { t.hidden = true; }, 3400);
+  }
+
+  /* ---------------- 图片压缩 ---------------- */
+  async function compressImage(src, maxDim, quality) {
+    let bmp;
+    try {
+      bmp = await createImageBitmap(src);
+    } catch (e) {
+      bmp = await new Promise((res, rej) => {
+        const u = URL.createObjectURL(src);
+        const im = new Image();
+        im.onload = () => { res(im); URL.revokeObjectURL(u); };
+        im.onerror = () => { URL.revokeObjectURL(u); rej(new Error('无法读取这张图片')); };
+        im.src = u;
+      });
+    }
+    const w = bmp.width || bmp.naturalWidth;
+    const h = bmp.height || bmp.naturalHeight;
+    const s = Math.min(1, maxDim / Math.max(w, h));
+    const cw = Math.max(1, Math.round(w * s));
+    const ch = Math.max(1, Math.round(h * s));
+    const c = document.createElement('canvas');
+    c.width = cw; c.height = ch;
+    const ctx = c.getContext('2d');
+    ctx.imageSmoothingQuality = 'high';
+    ctx.fillStyle = '#f5f1e8';
+    ctx.fillRect(0, 0, cw, ch);
+    ctx.drawImage(bmp, 0, 0, cw, ch);
+    if (bmp.close) bmp.close();
+    const blob = await new Promise((r) => c.toBlob(r, 'image/jpeg', quality));
+    if (!blob) throw new Error('图片压缩失败');
+    return { blob, w: cw, h: ch };
+  }
+
+  /* ---------------- Base64 ---------------- */
+  function bytesToB64(u8) {
+    let s = '';
+    const CH = 0x8000;
+    for (let i = 0; i < u8.length; i += CH) s += String.fromCharCode.apply(null, u8.subarray(i, i + CH));
+    return btoa(s);
+  }
+  const blobToB64 = async (blob) => bytesToB64(new Uint8Array(await blob.arrayBuffer()));
+  const textToB64 = (t) => bytesToB64(new TextEncoder().encode(t));
+  function b64ToText(b) {
+    const s = atob(b);
+    const u = new Uint8Array(s.length);
+    for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i);
+    return new TextDecoder().decode(u);
+  }
+
+  /* ---------------- GitHub ---------------- */
+  const ghReady = () => !!(state.config.token && state.config.owner && state.config.repo);
+
+  async function ghFetch(path, opts) {
+    opts = opts || {};
+    const cfg = state.config;
+    const url = path.startsWith('http') ? path : 'https://api.github.com/repos/' + cfg.owner + '/' + cfg.repo + path;
+    const headers = { Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28' };
+    if (cfg.token) headers.Authorization = 'Bearer ' + cfg.token;
+    if (opts.headers) Object.assign(headers, opts.headers);
+    const res = await fetch(url, Object.assign({}, opts, { headers }));
+    if (res.status === 404) return { ok: false, notFound: true, status: 404 };
+    if (!res.ok) {
+      let m = '';
+      try { const j = await res.json(); m = j.message || ''; } catch (e) { /* ignore */ }
+      throw new Error(m || ('GitHub HTTP ' + res.status));
+    }
+    let json = null;
+    try { json = await res.json(); } catch (e) { /* ignore */ }
+    return { ok: true, json };
+  }
+
+  async function ghGetFile(path) {
+    const ref = encodeURIComponent(state.config.branch || 'main');
+    const r = await ghFetch('/contents/' + path + '?ref=' + ref);
+    if (r.notFound) return null;
+    const j = r.json;
+    const text = j.encoding === 'base64' ? b64ToText(j.content || '') : (j.content || '');
+    return { sha: j.sha, text };
+  }
+  async function ghGetSha(path) {
+    const ref = encodeURIComponent(state.config.branch || 'main');
+    const r = await ghFetch('/contents/' + path + '?ref=' + ref);
+    return r.notFound ? null : r.json.sha;
+  }
+  async function ghPutRaw(path, contentB64, message, sha) {
+    const body = { message, content: contentB64, branch: state.config.branch || 'main' };
+    if (sha) body.sha = sha;
+    return ghFetch('/contents/' + path, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  }
+  async function ghPutBinary(path, blob, message) {
+    const sha = await ghGetSha(path);
+    await ghPutRaw(path, await blobToB64(blob), message, sha);
+  }
+  async function ghDeleteFile(path, message) {
+    const sha = await ghGetSha(path);
+    if (!sha) return;
+    await ghFetch('/contents/' + path, {
+      method: 'DELETE',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ message, sha, branch: state.config.branch || 'main' }),
+    });
+  }
+  async function ghGetJson(type) {
+    const f = await ghGetFile('data/' + type + '.json');
+    if (!f) return null;
+    try {
+      const j = JSON.parse(f.text);
+      return { items: Array.isArray(j) ? j : (j.items || []), sha: f.sha };
+    } catch (e) {
+      return { items: [], sha: f.sha };
+    }
+  }
+  async function ghPutJson(type, items, sha) {
+    const text = JSON.stringify({ version: 1, updated: new Date().toISOString(), items }, null, 1);
+    await ghPutRaw('data/' + type + '.json', textToB64(text), 'Update ' + type + '.json', sha);
+  }
+
+  /* ---------------- 合并与同步 ---------------- */
+  function mergeRemote(type, remoteItems) {
+    const ids = new Set(remoteItems.map((i) => i.id));
+    const localOnly = state.data[type].filter((i) => !ids.has(i.id));
+    state.data[type] = remoteItems.concat(localOnly).sort(byDateDesc);
+  }
+
+  async function loadSameOrigin() {
+    if (location.protocol === 'file:') return false;
+    let changed = false;
+    for (const type of TYPES) {
+      try {
+        const res = await fetch('data/' + type + '.json', { cache: 'no-store' });
+        if (!res.ok) continue;
+        const j = await res.json();
+        const items = Array.isArray(j) ? j : (j.items || []);
+        if (Array.isArray(items) && items.length) { mergeRemote(type, items); changed = true; }
+      } catch (e) { /* ignore */ }
+    }
+    if (changed) { await persistData(); renderAll(); }
+    return changed;
+  }
+
+  async function pullRemote(silent) {
+    if (!ghReady()) return false;
+    setSync('busy');
+    try {
+      for (const type of TYPES) {
+        const r = await ghGetJson(type);
+        if (r) mergeRemote(type, r.items);
+      }
+      await persistData();
+      renderAll();
+      setSync('ok');
+      if (!silent) toast('✦ 已从圣契取回最新存档', 'ok');
+      return true;
+    } catch (e) {
+      setSync('err', e.message);
+      if (!silent) toast('取回失败：' + e.message, 'err');
+      return false;
+    }
+  }
+
+  async function pushDataFile(type) {
+    const remote = await ghGetJson(type);
+    const remoteItems = remote ? remote.items : [];
+    const ids = new Set(remoteItems.map((i) => i.id));
+    const localOnly = state.data[type].filter((i) => !ids.has(i.id));
+    const merged = remoteItems.concat(localOnly).sort(byDateDesc);
+    await ghPutJson(type, merged, remote ? remote.sha : null);
+    state.data[type] = merged;
+    await persistData();
+  }
+
+  async function pushItem(type, item, files) {
+    if (!ghReady()) return false;
+    setSync('busy');
+    try {
+      for (const f of files) await ghPutBinary(f.path, f.blob, 'Add ' + type + ' ' + item.id);
+      await pushDataFile(type);
+      setSync('ok');
+      return true;
+    } catch (e) {
+      console.error(e);
+      setSync('err', e.message);
+      toast('未能送达 GitHub：' + e.message, 'err');
+      return false;
+    }
+  }
+
+  async function flushPending() {
+    if (!ghReady()) return;
+    for (const type of TYPES) {
+      let remote;
+      try { remote = await ghGetJson(type); } catch (e) { continue; }
+      const rid = new Set((remote ? remote.items : []).map((i) => i.id));
+      const localOnly = state.data[type].filter((i) => !rid.has(i.id));
+      if (!localOnly.length) continue;
+      for (const it of localOnly) {
+        const blob = await blobGet(it.id);
+        if (!blob) continue;
+        try {
+          const t = await compressImage(blob, 640, 0.76);
+          await ghPutBinary(it.file, blob, 'Add ' + type + ' ' + it.id);
+          await ghPutBinary(it.thumb, t.blob, 'Add thumb ' + it.id);
+        } catch (e) { console.warn('flush', it.id, e); }
+      }
+      try { await pushDataFile(type); } catch (e) { console.warn('flush data', type, e); }
+    }
+  }
+
+  /* ---------------- 渲染 ---------------- */
+  function cardHtml(it, type) {
+    const src = imgSrc(it);
+    const tags = (it.tags || []).slice(0, 4).map((t) => '<span>' + esc(t) + '</span>').join('');
+    const title = esc(it.title || (type === 'reference' ? '未命名参考' : '无名之画'));
+    const meta = it.date ? esc(it.date) : '';
+    return '<article class="card" data-id="' + esc(it.id) + '" data-type="' + type + '">' +
+      '<div class="card-img"><img loading="lazy" src="' + esc(src) + '" alt="' + title + '"></div>' +
+      '<div class="card-body">' +
+      '<span class="card-orn">✦</span>' +
+      '<div class="card-title">' + title + '</div>' +
+      '<div class="card-meta"><span class="dia">◆</span>' + meta + '</div>' +
+      (tags ? '<div class="card-tags">' + tags + '</div>' : '') +
+      '</div></article>';
+  }
+
+  function renderGallery() {
+    const list = state.data.gallery.slice().sort(byDateDesc);
+    $('#galleryGrid').innerHTML = list.map((it) => cardHtml(it, 'gallery')).join('');
+    $('#galleryEmpty').hidden = list.length > 0;
+  }
+
+  function renderPractice() {
+    const list = state.data.practice.slice().sort(byDateDesc);
+    $('#practiceList').innerHTML = list.map((it) => {
+      const src = imgSrc(it);
+      const tags = (it.tags || []).map((t) => '<span>#' + esc(t) + '</span>').join('');
+      return '<div class="tl-item" data-id="' + esc(it.id) + '" data-type="practice">' +
+        '<img class="tl-thumb" loading="lazy" src="' + esc(src) + '" alt="">' +
+        '<div class="tl-body">' +
+        '<div class="tl-top"><span class="tl-date">' + esc(it.date || '') + '</span><span class="tl-title">' + esc(it.title || it.type || '练习') + '</span></div>' +
+        '<div class="tl-meta">' +
+        (it.duration ? '<span><b>' + esc(it.duration) + '</b> 分钟</span>' : '') +
+        (it.type ? '<span>' + esc(it.type) + '</span>' : '') + tags +
+        '</div>' +
+        (it.note ? '<div class="tl-note">' + esc(it.note) + '</div>' : '') +
+        '</div></div>';
+    }).join('');
+    $('#practiceEmpty').hidden = list.length > 0;
+  }
+
+  function renderReference() {
+    const list = state.data.reference
+      .filter((i) => !state.refTag || (i.tags || []).indexOf(state.refTag) >= 0)
+      .slice().sort(byDateDesc);
+    $('#refGrid').innerHTML = list.map((it) => cardHtml(it, 'reference')).join('');
+    $('#refEmpty').hidden = list.length > 0;
+    renderRefCloud();
+  }
+
+  function renderRefCloud() {
+    const counts = {};
+    for (const it of state.data.reference) for (const t of (it.tags || [])) counts[t] = (counts[t] || 0) + 1;
+    const tags = Object.entries(counts).sort((a, b) => b[1] - a[1]).slice(0, 24);
+    const el = $('#refTagCloud');
+    el.innerHTML = tags.map(([t, n]) =>
+      '<button data-tag="' + esc(t) + '" class="' + (state.refTag === t ? 'on' : '') + '">' + esc(t) + ' <small>' + n + '</small></button>'
+    ).join('');
+    el.hidden = tags.length === 0;
+  }
+
+  function calcStats() {
+    const works = state.data.gallery.length;
+    const practice = state.data.practice.length;
+    const mins = state.data.practice.reduce((a, i) => a + (Number(i.duration) || 0), 0);
+    const dates = {};
+    for (const it of state.data.gallery.concat(state.data.practice)) if (it.date) dates[it.date] = 1;
+    return {
+      works, practice, mins, hours: mins / 60, refs: state.data.reference.length,
+      streak: computeStreak(dates), longest: longestStreak(dates), dates,
+    };
+  }
+  function computeStreak(dateSet) {
+    const d = new Date(); d.setHours(0, 0, 0, 0);
+    if (!dateSet[fmtDate(d)]) d.setDate(d.getDate() - 1);
+    let n = 0;
+    while (dateSet[fmtDate(d)]) { n++; d.setDate(d.getDate() - 1); }
+    return n;
+  }
+  function longestStreak(dateSet) {
+    const arr = Object.keys(dateSet).sort();
+    let best = 0, cur = 0, prev = null;
+    for (const s of arr) {
+      if (prev) {
+        const gap = Math.round((new Date(s + 'T00:00:00') - new Date(prev + 'T00:00:00')) / 86400000);
+        cur = gap === 1 ? cur + 1 : 1;
+      } else cur = 1;
+      if (cur > best) best = cur;
+      prev = s;
+    }
+    return best;
+  }
+
+  const BADGES = [
+    { icon: '✦', name: '初笔', desc: '入藏第 1 幅画', test: (s) => s.works >= 1 },
+    { icon: '☽', name: '入定', desc: '连续修习 3 天', test: (s) => s.longest >= 3 },
+    { icon: '✧', name: '七日灯火', desc: '连续修习 7 天', test: (s) => s.longest >= 7 },
+    { icon: '❖', name: '十全', desc: '入藏 10 幅画', test: (s) => s.works >= 10 },
+    { icon: '♔', name: '五十帧', desc: '入藏 50 幅画', test: (s) => s.works >= 50 },
+    { icon: '⚔', name: '苦修', desc: '累计 10 小时', test: (s) => s.hours >= 10 },
+    { icon: '☩', name: '百时之誓', desc: '累计 100 小时', test: (s) => s.hours >= 100 },
+    { icon: '❦', name: '缪斯之友', desc: '收藏 10 张参考', test: (s) => s.refs >= 10 },
+    { icon: '⚜', name: '百炼', desc: '累计 100 次练习', test: (s) => s.practice >= 100 },
+  ];
+
+  function renderStats() {
+    const s = calcStats();
+    $('#statWorks').textContent = s.works;
+    $('#statStreak').textContent = s.streak;
+    $('#statHours').textContent = s.hours >= 10 ? Math.round(s.hours) : s.hours.toFixed(1);
+    $('#praStreak').textContent = s.streak;
+    $('#praCount').textContent = s.practice;
+    $('#praHours').textContent = s.hours >= 10 ? Math.round(s.hours) : s.hours.toFixed(1);
+    $('#praLongest').textContent = s.longest;
+    $('#badges').innerHTML = BADGES.map((b) => {
+      const on = b.test(s);
+      return '<div class="badge' + (on ? ' on' : '') + '"><span class="b-icon">' + b.icon + '</span>' +
+        '<div><div class="b-name">' + b.name + '</div><div class="b-desc">' + b.desc + '</div></div></div>';
+    }).join('');
+    renderHeatmap();
+  }
+
+  function renderHeatmap() {
+    const minutes = {};
+    for (const it of state.data.practice) if (it.date && it.duration) minutes[it.date] = (minutes[it.date] || 0) + Number(it.duration || 0);
+    const works = {};
+    for (const it of state.data.gallery) if (it.date) works[it.date] = (works[it.date] || 0) + 1;
+    const now = new Date(); now.setHours(0, 0, 0, 0);
+    const dow = (now.getDay() + 6) % 7;
+    const start = new Date(now);
+    start.setDate(now.getDate() - dow - 11 * 7);
+    let html = '';
+    for (let i = 0; i < 12 * 7; i++) {
+      const d = new Date(start); d.setDate(start.getDate() + i);
+      const k = fmtDate(d);
+      const min = (minutes[k] || 0) + (works[k] || 0) * 20;
+      let lv = 0;
+      if (min > 0) lv = 1;
+      if (min >= 30) lv = 2;
+      if (min >= 60) lv = 3;
+      if (min >= 120) lv = 4;
+      const future = d > now;
+      html += '<div class="heat-cell lv' + (future ? 0 : lv) + (future ? ' future' : '') + '" title="' + k + (min ? ' · ' + min + ' 分钟' : '') + '"></div>';
+    }
+    $('#heatmap').innerHTML = html;
+  }
+
+  function renderRefLinks() {
+    const q = $('#refQuery').value.trim() || '二次元 人体 姿势';
+    const enc = encodeURIComponent(q);
+    const srcs = [
+      ['Pixiv', 'https://www.pixiv.net/tags/' + enc + '/artworks'],
+      ['Danbooru', 'https://danbooru.donmai.us/posts?tags=' + enc],
+      ['X 图片', 'https://x.com/search?q=' + enc + '&f=images'],
+      ['Pinterest', 'https://www.pinterest.com/search/pins/?q=' + enc],
+      ['花瓣', 'https://huaban.com/search?q=' + enc],
+      ['ArtStation', 'https://www.artstation.com/search?q=' + enc],
+      ['Google 图片', 'https://www.google.com/search?tbm=isch&q=' + enc],
+    ];
+    $('#refLinks').innerHTML = srcs.map(([n, u]) =>
+      '<a class="ref-link" target="_blank" rel="noopener" href="' + u + '">' + n + ' ↗</a>'
+    ).join('');
+  }
+
+  function renderAll() {
+    renderGallery();
+    renderPractice();
+    renderReference();
+    renderStats();
+  }
+
+  /* ---------------- 视图切换 ---------------- */
+  function switchView(v) {
+    if (['gallery', 'practice', 'reference', 'vault'].indexOf(v) < 0) v = 'gallery';
+    state.view = v;
+    $$('.view').forEach((s) => { s.hidden = (s.id !== 'view-' + v); });
+    $$('#tabs .tab').forEach((b) => b.classList.toggle('active', b.dataset.view === v));
+    $('#fab').hidden = (v === 'vault');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    if (v === 'reference') renderRefLinks();
+  }
+
+  /* ---------------- 弹窗 ---------------- */
+  function openModal(el) { el.hidden = false; document.body.style.overflow = 'hidden'; }
+  function closeUpload() {
+    $('#uploadModal').hidden = true;
+    if ($('#lightbox').hidden) document.body.style.overflow = '';
+    if (up.previewUrl) { URL.revokeObjectURL(up.previewUrl); up.previewUrl = ''; }
+    up.file = null;
+  }
+  function closeLightbox() {
+    $('#lightbox').hidden = true;
+    if ($('#uploadModal').hidden) document.body.style.overflow = '';
+    state.lb = null;
+  }
+
+  function openUpload(type, prefill) {
+    if (['gallery', 'practice', 'reference'].indexOf(type) < 0) type = 'gallery';
+    up.type = type;
+    up.file = null;
+    if (up.previewUrl) { URL.revokeObjectURL(up.previewUrl); up.previewUrl = ''; }
+    const modal = $('#uploadModal');
+    $('#uploadTitle').textContent = type === 'gallery' ? '入藏新作' : type === 'practice' ? '记一笔练习' : '收一张参考';
+    $('#fTitle').value = '';
+    $('#fTags').value = '';
+    $('#fNote').value = '';
+    $('#fSource').value = '';
+    $('#fDate').value = todayStr();
+    $('#fDuration').value = 30;
+    $('#fType').value = '速写';
+    $('#previewImg').hidden = true;
+    $('#previewImg').removeAttribute('src');
+    $('#dzIdle').hidden = false;
+    $('#fileInput').value = '';
+
+    const isRef = type === 'reference';
+    const row = $('.field-row', modal);
+    row.hidden = isRef;
+    row.style.gridTemplateColumns = '1fr 1fr';
+    $('#durationWrap').hidden = type !== 'practice';
+    $('#typeWrap').hidden = type !== 'practice';
+    $('#sourceWrap').hidden = !isRef;
+    if (type === 'gallery') row.style.gridTemplateColumns = '1fr';
+
+    if (prefill && prefill.file) {
+      setUploadFile(prefill.file);
+      if (prefill.source) $('#fSource').value = prefill.source;
+    }
+    openModal(modal);
+  }
+
+  function setUploadFile(file) {
+    if (!file || !file.type || file.type.indexOf('image/') !== 0) { toast('请选择图片文件', 'err'); return; }
+    up.file = file;
+    if (up.previewUrl) URL.revokeObjectURL(up.previewUrl);
+    up.previewUrl = URL.createObjectURL(file);
+    const p = $('#previewImg');
+    p.src = up.previewUrl;
+    p.hidden = false;
+    $('#dzIdle').hidden = true;
+  }
+
+  function openLightbox(type, id) {
+    const it = (state.data[type] || []).find((i) => i.id === id);
+    if (!it) return;
+    state.lb = { type, id };
+    $('#lbImg').src = imgSrc(it);
+    $('#lbTitle').textContent = it.title || (type === 'reference' ? '未命名参考' : '无名之画');
+    let line = '';
+    if (type === 'practice') line = [it.date || '', it.duration ? it.duration + ' 分钟' : '', it.type || ''].filter(Boolean).join(' · ');
+    else if (type === 'reference') line = it.source ? '来源：' + it.source : (it.date || '');
+    else line = it.date || '';
+    $('#lbLine').textContent = line;
+    $('#lbLine').hidden = !line;
+    $('#lbNote').textContent = it.note || '';
+    $('#lbNote').hidden = !it.note;
+    $('#lbTags').innerHTML = (it.tags || []).map((t) => '<span>' + esc(t) + '</span>').join('');
+    $('#lbDelete').textContent = type === 'reference' ? '移出镜中' : '移出收藏';
+    openModal($('#lightbox'));
+  }
+
+  /* ---------------- 上传 ---------------- */
+  async function submitUpload() {
+    const type = up.type;
+    if (!up.file) { toast('先选一张图', 'err'); return; }
+    const btn = $('#submitUpload');
+    btn.disabled = true;
+    btn.textContent = '封 存 中 …';
+    try {
+      const isRef = type === 'reference';
+      const full = await compressImage(up.file, isRef ? 1400 : 1600, 0.86);
+      const thumb = await compressImage(up.file, 640, 0.76);
+      const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+      const prefix = type === 'gallery' ? 'images/gallery' : type === 'practice' ? 'images/practice' : 'images/reference';
+      const item = {
+        id,
+        created: Date.now(),
+        date: $('#fDate').value || todayStr(),
+        title: $('#fTitle').value.trim(),
+        tags: parseTags($('#fTags').value),
+        note: $('#fNote').value.trim(),
+        w: full.w, h: full.h,
+        file: prefix + '/' + id + '.jpg',
+        thumb: prefix + '/' + id + '_t.jpg',
+      };
+      if (type === 'practice') {
+        item.duration = Math.max(1, Math.min(1440, parseInt($('#fDuration').value, 10) || 30));
+        item.type = $('#fType').value;
+      }
+      if (isRef && $('#fSource').value.trim()) item.source = $('#fSource').value.trim();
+
+      localUrls.set(id, URL.createObjectURL(full.blob));
+      await blobSet(id, full.blob);
+      state.data[type].unshift(item);
+      state.data[type].sort(byDateDesc);
+      await persistData();
+      renderAll();
+      closeUpload();
+      toast(isRef ? '✦ 已收入镜中' : '✦ 已封存', 'ok');
+
+      if (ghReady()) {
+        await pushItem(type, item, [
+          { path: item.file, blob: full.blob },
+          { path: item.thumb, blob: thumb.blob },
+        ]);
+      }
+    } catch (e) {
+      console.error(e);
+      toast('封存失败：' + e.message, 'err');
+    }
+    btn.disabled = false;
+    btn.textContent = '封 存';
+  }
+
+  /* ---------------- 删除 ---------------- */
+  async function deleteLightboxItem() {
+    if (!state.lb) return;
+    const { type, id } = state.lb;
+    const it = state.data[type].find((i) => i.id === id);
+    if (!it) return;
+    state.data[type] = state.data[type].filter((i) => i.id !== id);
+    const u = localUrls.get(id);
+    if (u) { URL.revokeObjectURL(u); localUrls.delete(id); }
+    await blobDel(id);
+    await persistData();
+    closeLightbox();
+    renderAll();
+    toast('已移出');
+    if (ghReady()) {
+      setSync('busy');
+      try {
+        const r = await ghGetJson(type);
+        if (r) await ghPutJson(type, r.items.filter((i) => i.id !== id), r.sha);
+        await ghDeleteFile(it.file, 'Remove ' + type + ' ' + id).catch(() => {});
+        await ghDeleteFile(it.thumb, 'Remove thumb ' + id).catch(() => {});
+        setSync('ok');
+      } catch (e) {
+        setSync('err', e.message);
+        toast('远端移除失败：' + e.message, 'err');
+      }
+    }
+  }
+
+  /* ---------------- 参考图链接 ---------------- */
+  async function addRefFromUrl() {
+    const input = $('#refUrl');
+    const url = input.value.trim();
+    if (!url) return;
+    try {
+      const res = await fetch(url, { mode: 'cors' });
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      const blob = await res.blob();
+      if (!blob.type || blob.type.indexOf('image/') !== 0) throw new Error('不是图片');
+      const ext = (blob.type.split('/')[1] || 'jpg').replace('jpeg', 'jpg');
+      const file = new File([blob], 'ref.' + ext, { type: blob.type });
+      input.value = '';
+      openUpload('reference', { file, source: url });
+    } catch (e) {
+      toast('这张图取不回来（该站点可能禁止跨站读取）。长按保存到相册，再点「收一张参考」上传即可。', 'err');
+    }
+  }
+
+  /* ---------------- GitHub 配置 ---------------- */
+  function fillConfigForm() {
+    $('#cfgOwner').value = state.config.owner || '';
+    $('#cfgRepo').value = state.config.repo || '';
+    $('#cfgBranch').value = state.config.branch || 'main';
+    $('#cfgToken').value = state.config.token || '';
+  }
+  function setCfgStatus(msg, kind) {
+    const s = $('#cfgStatus');
+    s.className = 'cfg-status' + (kind ? ' ' + kind : '');
+    s.textContent = msg;
+  }
+  async function cfgTest(showStatus) {
+    if (!ghReady()) {
+      if (showStatus) setCfgStatus('请先填写仓库所有者、仓库名和令牌。', 'err');
+      return false;
+    }
+    try {
+      const r = await ghFetch('');
+      if (!r.ok) throw new Error('仓库不存在或无权访问');
+      if (showStatus) setCfgStatus('● 连接成功：' + state.config.owner + '/' + state.config.repo + '（分支 ' + (state.config.branch || 'main') + '）', 'ok');
+      return true;
+    } catch (e) {
+      if (showStatus) setCfgStatus('✕ ' + e.message, 'err');
+      setSync('err', e.message);
+      return false;
+    }
+  }
+
+  async function saveConfigFromForm() {
+    state.config = {
+      owner: $('#cfgOwner').value.trim(),
+      repo: $('#cfgRepo').value.trim(),
+      branch: $('#cfgBranch').value.trim() || 'main',
+      token: $('#cfgToken').value.trim(),
+    };
+    await kvSet('config', state.config);
+    if (!ghReady()) { setCfgStatus('请填写仓库所有者、仓库名和令牌。', 'err'); setSync('local'); return; }
+    if (!(await cfgTest(false))) { setCfgStatus('连接失败，请检查仓库名与令牌权限（需要 Contents: Read and write）。', 'err'); return; }
+    setCfgStatus('正在取回远端并存档本地未上传的作品…', '');
+    const pulled = await pullRemote(true);
+    if (pulled) await flushPending();
+    renderAll();
+    if (pulled) setCfgStatus('● 契约已成：' + state.config.owner + '/' + state.config.repo, 'ok');
+    toast('✦ 契约已成', 'ok');
+  }
+
+  /* ---------------- 备份 ---------------- */
+  function exportBackup() {
+    const payload = {
+      app: 'nocturne-atelier',
+      exportedAt: new Date().toISOString(),
+      config: { owner: state.config.owner, repo: state.config.repo, branch: state.config.branch || 'main' },
+      data: state.data,
+    };
+    const blob = new Blob([JSON.stringify(payload, null, 1)], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'nocturne-atelier-' + todayStr() + '.json';
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+    toast('✦ 已导出备份', 'ok');
+  }
+
+  async function importBackup(file) {
+    try {
+      const text = await file.text();
+      const j = JSON.parse(text);
+      const data = j.data || j;
+      let n = 0;
+      for (const type of TYPES) {
+        const items = (data[type] || []);
+        const ids = new Set(state.data[type].map((i) => i.id));
+        for (const it of items) if (it && it.id && !ids.has(it.id)) { state.data[type].push(it); n++; }
+        state.data[type].sort(byDateDesc);
+      }
+      if (j.config && !state.config.owner && j.config.owner) {
+        state.config.owner = j.config.owner;
+        state.config.repo = j.config.repo || '';
+        state.config.branch = j.config.branch || 'main';
+        await kvSet('config', state.config);
+        fillConfigForm();
+      }
+      await persistData();
+      renderAll();
+      toast('✦ 已导入 ' + n + ' 条记录', 'ok');
+      if (ghReady() && n) await pullRemote(true);
+    } catch (e) {
+      toast('导入失败：' + e.message, 'err');
+    }
+  }
+
+  /* ---------------- 星星 ---------------- */
+  function makeStars() {
+    const box = $('#stars');
+    let html = '';
+    for (let i = 0; i < 46; i++) {
+      const s = (Math.random() * 2.2 + 1.2).toFixed(2);
+      html += '<span style="left:' + (Math.random() * 100).toFixed(2) + 'vw;top:' + (Math.random() * 100).toFixed(2) +
+        'vh;animation-delay:' + (Math.random() * 6).toFixed(2) + 's;animation-duration:' + (Math.random() * 5 + 4).toFixed(2) +
+        's;width:' + s + 'px;height:' + s + 'px"></span>';
+    }
+    box.innerHTML = html;
+  }
+
+  /* ---------------- 事件 ---------------- */
+  function bind() {
+    $$('#tabs .tab').forEach((b) => { b.addEventListener('click', () => switchView(b.dataset.view)); });
+    $$('[data-open-upload]').forEach((b) => { b.addEventListener('click', () => openUpload(b.dataset.openUpload)); });
+    $('#fab').addEventListener('click', () => openUpload(state.view === 'vault' ? 'gallery' : state.view));
+
+    // 卡片 / 时间轴 → 灯箱
+    document.addEventListener('click', (e) => {
+      const card = e.target.closest('.card');
+      if (card && card.dataset.id) { openLightbox(card.dataset.type, card.dataset.id); return; }
+      const tl = e.target.closest('.tl-item');
+      if (tl && tl.dataset.id) { openLightbox('practice', tl.dataset.id); return; }
+      const tagBtn = e.target.closest('#refTagCloud button');
+      if (tagBtn) {
+        state.refTag = state.refTag === tagBtn.dataset.tag ? '' : tagBtn.dataset.tag;
+        renderReference();
+      }
+    });
+
+    // 弹窗关闭
+    $('#uploadModal').addEventListener('click', (e) => { if (e.target === e.currentTarget) closeUpload(); });
+    $('#lightbox').addEventListener('click', (e) => { if (e.target === e.currentTarget) closeLightbox(); });
+    $$('[data-close]').forEach((b) => b.addEventListener('click', closeUpload));
+    $('[data-close-lb]').addEventListener('click', closeLightbox);
+    document.addEventListener('keydown', (e) => {
+      if (e.key !== 'Escape') return;
+      if (!$('#lightbox').hidden) closeLightbox();
+      else if (!$('#uploadModal').hidden) closeUpload();
+    });
+
+    // 上传区
+    const dz = $('#dropzone');
+    const fileInput = $('#fileInput');
+    dz.addEventListener('click', () => fileInput.click());
+    fileInput.addEventListener('change', () => { if (fileInput.files && fileInput.files[0]) setUploadFile(fileInput.files[0]); });
+    dz.addEventListener('dragover', (e) => { e.preventDefault(); dz.classList.add('over'); });
+    dz.addEventListener('dragleave', () => dz.classList.remove('over'));
+    dz.addEventListener('drop', (e) => {
+      e.preventDefault(); dz.classList.remove('over');
+      if (e.dataTransfer.files && e.dataTransfer.files[0]) setUploadFile(e.dataTransfer.files[0]);
+    });
+    $('#submitUpload').addEventListener('click', submitUpload);
+    $('#lbDelete').addEventListener('click', deleteLightboxItem);
+
+    // 参考页
+    $('#refQuery').addEventListener('input', renderRefLinks);
+    $('#refUrlBtn').addEventListener('click', addRefFromUrl);
+    $('#refUrl').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); addRefFromUrl(); } });
+
+    // 旧日之画
+    $('#recallBtn').addEventListener('click', () => {
+      const list = state.data.gallery;
+      if (!list.length) { toast('画廊还空着，先入藏一幅吧'); return; }
+      const it = list[Math.floor(Math.random() * list.length)];
+      openLightbox('gallery', it.id);
+      toast('✦ 旧日之画，再次相遇');
+    });
+
+    // 圣器室
+    $('#cfgForm').addEventListener('submit', (e) => { e.preventDefault(); saveConfigFromForm(); });
+    $('#cfgTest').addEventListener('click', async () => {
+      // 用当前表单值即时保存后测试
+      state.config = {
+        owner: $('#cfgOwner').value.trim(), repo: $('#cfgRepo').value.trim(),
+        branch: $('#cfgBranch').value.trim() || 'main', token: $('#cfgToken').value.trim(),
+      };
+      await kvSet('config', state.config);
+      if (await cfgTest(true)) { setSync('ok'); toast('✦ 连接成功', 'ok'); }
+    });
+    $('#cfgSync').addEventListener('click', async () => {
+      if (!ghReady()) { setCfgStatus('先缔结契约。', 'err'); return; }
+      const ok = await pullRemote(false);
+      if (ok) { setCfgStatus('● 已取回远端最新存档', 'ok'); await flushPending(); renderAll(); }
+    });
+    $('#cfgClear').addEventListener('click', async () => {
+      state.config = blankConfig();
+      await kvSet('config', state.config);
+      fillConfigForm();
+      setCfgStatus('契约已解除。本地画作与练习仍在，可随时重新缔结。', '');
+      setSync('local');
+      toast('契约已解除');
+    });
+    $('#exportBtn').addEventListener('click', exportBackup);
+    $('#importFile').addEventListener('change', (e) => {
+      const f = e.target.files && e.target.files[0];
+      if (f) importBackup(f);
+      e.target.value = '';
+    });
+  }
+
+  /* ---------------- 启动 ---------------- */
+  async function init() {
+    makeStars();
+    const savedCfg = await kvGet('config');
+    state.config = Object.assign(blankConfig(), savedCfg || {});
+    const saved = await kvGet('data');
+    if (saved && typeof saved === 'object') {
+      state.data = {
+        gallery: Array.isArray(saved.gallery) ? saved.gallery : [],
+        practice: Array.isArray(saved.practice) ? saved.practice : [],
+        reference: Array.isArray(saved.reference) ? saved.reference : [],
+      };
+    }
+    await loadLocalBlobs();
+    fillConfigForm();
+    bind();
+    renderAll();
+    renderRefLinks();
+    setSync('local');
+
+    if (ghReady()) {
+      const ok = await pullRemote(true);
+      if (!ok) await loadSameOrigin();
+    } else {
+      await loadSameOrigin();
+    }
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+  else init();
+})();
