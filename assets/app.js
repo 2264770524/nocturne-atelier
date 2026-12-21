@@ -159,6 +159,31 @@
     return { blob, w: cw, h: ch };
   }
 
+  async function makeBlur(src) {
+    try {
+      let bmp;
+      try { bmp = await createImageBitmap(src); }
+      catch (e) {
+        bmp = await new Promise((res, rej) => {
+          const u = URL.createObjectURL(src);
+          const im = new Image();
+          im.onload = () => { res(im); URL.revokeObjectURL(u); };
+          im.onerror = () => { URL.revokeObjectURL(u); rej(new Error('blur')); };
+          im.src = u;
+        });
+      }
+      const bw = 16;
+      const bh = Math.max(1, Math.round(bw * (bmp.height || bmp.naturalHeight) / (bmp.width || bmp.naturalWidth)));
+      const c = document.createElement('canvas');
+      c.width = bw; c.height = bh;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#f5f1e8'; ctx.fillRect(0, 0, bw, bh);
+      ctx.drawImage(bmp, 0, 0, bw, bh);
+      if (bmp.close) bmp.close();
+      return c.toDataURL('image/jpeg', 0.5);
+    } catch (e) { return ''; }
+  }
+
   /* ---------------- Base64 ---------------- */
   function bytesToB64(u8) {
     let s = '';
@@ -335,36 +360,34 @@
   }
 
   /* ---------------- 渲染 ---------------- */
-  const ORN = ['tl', 'tr', 'bl', 'br'].map((c) =>
-    '<svg class="orn orn-' + c + '" viewBox="0 0 64 64" aria-hidden="true">' +
-    '<path d="M64 2 H28 C14 2 2 14 2 28 V64" fill="none" stroke="currentColor" stroke-width="2.4"/>' +
-    '<path d="M30 12 C18 12 10 20 10 32 C10 40 17 45 24 43 C29 42 31 36 27 32 C24 29 19 31 20 36" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>' +
-    '<circle cx="7" cy="7" r="2.6" fill="currentColor"/>' +
-    '</svg>'
-  ).join('');
+  const RM = window.matchMedia('(prefers-reduced-motion: reduce)');
 
-  function frameHtml(it) {
+  function frameHtml(it, cw, ih, idx) {
     const src = imgSrc(it);
     const title = esc(it.title || '无名之画');
     const tags = (it.tags || []).slice(0, 3).map((t) => '<span>' + esc(t) + '</span>').join('');
-    return '<article class="card card--gallery" data-id="' + esc(it.id) + '" data-type="gallery">' +
-      '<i class="nail" aria-hidden="true"></i>' +
+    const blur = it.blur || '';
+    const matStyle = blur ? ' style="background-image:url(\'' + blur + '\'),linear-gradient(180deg,#191324,#0b0912)"' : '';
+    const delay = Math.min((idx || 0) * 60, 540);
+    return '<article class="card card--gallery" data-id="' + esc(it.id) + '" data-type="gallery" style="--cw:' + cw + 'px;--ih:' + ih + 'px;--d:' + delay + 'ms">' +
+      '<div class="niche" aria-hidden="true"></div>' +
       '<div class="frame">' +
-      '<i class="fr fr-t"></i><i class="fr fr-r"></i><i class="fr fr-b"></i><i class="fr fr-l"></i>' +
-      '<div class="mat"><img loading="lazy" src="' + esc(src) + '" alt="' + title + '"></div>' +
-      ORN +
-      '<span class="frame-crest" aria-hidden="true">❖</span>' +
+      '<div class="mat"' + matStyle + '><img loading="lazy" decoding="async" src="' + esc(src) + '" alt="' + title + '" onload="this.classList.add(&quot;loaded&quot;)"></div>' +
+      '<span class="frame-crest" aria-hidden="true"><svg viewBox="0 0 100 100"><use href="#rose"/></svg></span>' +
       '</div>' +
       '<div class="plaque">' +
+      '<svg class="plaque-rose l" viewBox="0 0 100 100" aria-hidden="true"><use href="#rose"/></svg>' +
       '<div class="plaque-title">' + title + '</div>' +
       '<div class="plaque-meta"><span class="dia">◆</span>' + esc(it.date || '') +
       (tags ? '<span class="plaque-tags">' + tags + '</span>' : '') +
-      '</div></div>' +
+      '</div>' +
+      '<svg class="plaque-rose r" viewBox="0 0 100 100" aria-hidden="true"><use href="#rose"/></svg>' +
+      '</div>' +
       '</article>';
   }
 
   function cardHtml(it, type) {
-    if (type === 'gallery') return frameHtml(it);
+    if (type === 'gallery') return frameHtml(it, 260, 180, 0);
     const src = imgSrc(it);
     const tags = (it.tags || []).slice(0, 4).map((t) => '<span>' + esc(t) + '</span>').join('');
     const title = esc(it.title || (type === 'reference' ? '未命名参考' : '无名之画'));
@@ -379,13 +402,54 @@
       '</div></article>';
   }
 
-  function renderGallery() {
+  /* 井格挂画：按宽高比分行，每行等高，不裁画 */
+  function layoutGallery() {
+    const grid = $('#galleryGrid');
+    if (!grid) return;
+    if (!grid.clientWidth && state.view !== 'gallery') return;
     const list = state.data.gallery.slice().sort(byDateDesc);
-    $('#galleryGrid').innerHTML = list.map((it) => frameHtml(it)).join('');
     $('#galleryEmpty').hidden = list.length > 0;
     const wall = $('.wall');
     if (wall) wall.hidden = list.length === 0;
+    if (!list.length) { grid.innerHTML = ''; return; }
+
+    const mob = window.matchMedia('(max-width:760px)').matches;
+    const gap = mob ? 12 : 22;
+    const frameExtra = mob ? 52 : 76;
+    const targetH = mob ? 150 : 220;
+    const containerW = grid.clientWidth || (window.innerWidth - 60);
+    const items = list.map((it) => ({
+      it,
+      ratio: (it.w && it.h) ? Math.max(0.25, Math.min(4, it.w / it.h)) : 1,
+    }));
+
+    const rows = [];
+    let cur = [], sum = 0;
+    for (const o of items) {
+      cur.push(o); sum += o.ratio;
+      const rowW = sum * targetH + (cur.length - 1) * gap + cur.length * frameExtra;
+      if (rowW >= containerW && cur.length > 1) { rows.push(cur); cur = []; sum = 0; }
+    }
+    if (cur.length) rows.push(cur);
+
+    let html = '';
+    let idx = 0;
+    rows.forEach((row, ri) => {
+      const n = row.length;
+      const rsum = row.reduce((a, o) => a + o.ratio, 0);
+      const avail = containerW - (n - 1) * gap - n * frameExtra;
+      let ih = avail / rsum;
+      if (ri === rows.length - 1) ih = Math.min(ih, targetH * 1.3);
+      ih = Math.round(Math.max(targetH * 0.62, Math.min(ih, targetH * 1.9)));
+      html += '<div class="g-row">' + row.map((o) => {
+        const cw = Math.round(o.ratio * ih) + frameExtra;
+        return frameHtml(o.it, cw, ih, idx++);
+      }).join('') + '</div>';
+    });
+    grid.innerHTML = html;
   }
+
+  function renderGallery() { layoutGallery(); }
 
   function renderPractice() {
     const list = state.data.practice.slice().sort(byDateDesc);
@@ -539,12 +603,19 @@
   /* ---------------- 视图切换 ---------------- */
   function switchView(v) {
     if (['gallery', 'practice', 'reference', 'vault'].indexOf(v) < 0) v = 'gallery';
-    state.view = v;
-    $$('.view').forEach((s) => { s.hidden = (s.id !== 'view-' + v); });
-    $$('#tabs .tab').forEach((b) => b.classList.toggle('active', b.dataset.view === v));
-    $('#fab').hidden = (v === 'vault');
-    window.scrollTo(0, 0);
-    if (v === 'reference') renderRefLinks();
+    const apply = () => {
+      state.view = v;
+      $$('.view').forEach((s) => { s.hidden = (s.id !== 'view-' + v); });
+      $$('#tabs .tab').forEach((b) => b.classList.toggle('active', b.dataset.view === v));
+      $('#fab').hidden = (v === 'vault');
+      window.scrollTo(0, 0);
+      if (v === 'reference') renderRefLinks();
+      if (v === 'gallery') layoutGallery();
+    };
+    if (document.startViewTransition && !RM.matches) {
+      try { document.startViewTransition(apply); return; } catch (e) { /* fallback */ }
+    }
+    apply();
   }
 
   /* ---------------- 弹窗 ---------------- */
@@ -559,6 +630,7 @@
     $('#lightbox').hidden = true;
     if ($('#uploadModal').hidden) document.body.style.overflow = '';
     state.lb = null;
+    setLbZoom(1);
   }
 
   function openUpload(type, prefill) {
@@ -607,11 +679,39 @@
     $('#dzIdle').hidden = true;
   }
 
+  /* ---------------- 灯箱 ---------------- */
+  function lbList(type) {
+    if (type === 'practice') return state.data.practice.slice().sort(byDateDesc);
+    if (type === 'reference') {
+      return state.data.reference
+        .filter((i) => !state.refTag || (i.tags || []).indexOf(state.refTag) >= 0)
+        .slice().sort(byDateDesc);
+    }
+    return state.data.gallery.slice().sort(byDateDesc);
+  }
+  function setLbZoom(z) {
+    const img = $('#lbImg');
+    if (!img) return;
+    img.style.setProperty('--zoom', z);
+    state.lbZoom = z;
+  }
+
   function openLightbox(type, id) {
     const it = (state.data[type] || []).find((i) => i.id === id);
     if (!it) return;
     state.lb = { type, id };
-    $('#lbImg').src = imgSrc(it);
+    const img = $('#lbImg');
+    img.classList.remove('on');
+    setLbZoom(1);
+    img.onload = () => img.classList.add('on');
+    img.src = imgSrc(it);
+    if (img.complete && img.naturalWidth) img.classList.add('on');
+    else if (img.decode) img.decode().then(() => img.classList.add('on')).catch(() => {});
+    const list = lbList(type);
+    const pos = list.findIndex((i) => i.id === id);
+    $('#lbCount').textContent = list.length > 1 ? (pos + 1) + ' / ' + list.length : '';
+    $('#lbPrev').hidden = list.length <= 1;
+    $('#lbNext').hidden = list.length <= 1;
     $('#lbTitle').textContent = it.title || (type === 'reference' ? '未命名参考' : '无名之画');
     let line = '';
     if (type === 'practice') line = [it.date || '', it.duration ? it.duration + ' 分钟' : '', it.type || ''].filter(Boolean).join(' · ');
@@ -626,6 +726,61 @@
     openModal($('#lightbox'));
   }
 
+  function lbStep(dir) {
+    if (!state.lb) return;
+    const list = lbList(state.lb.type);
+    if (list.length <= 1) return;
+    let i = list.findIndex((x) => x.id === state.lb.id);
+    if (i < 0) i = 0;
+    i = (i + dir + list.length) % list.length;
+    openLightbox(state.lb.type, list[i].id);
+  }
+
+  function bindLbGestures() {
+    const mask = $('#lightbox');
+    const img = $('#lbImg');
+    let start = null, pinch = null;
+    mask.addEventListener('touchstart', (e) => {
+      if (e.touches.length === 1) {
+        const t = e.touches[0];
+        start = { x: t.clientX, y: t.clientY, t: Date.now() };
+      } else if (e.touches.length === 2) {
+        pinch = {
+          d: Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY),
+          s: state.lbZoom || 1,
+        };
+        start = null;
+      }
+    }, { passive: true });
+    mask.addEventListener('touchmove', (e) => {
+      if (e.touches.length === 2 && pinch) {
+        const d = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+        const s = Math.max(1, Math.min(3, pinch.s * d / (pinch.d || 1)));
+        setLbZoom(s);
+        e.preventDefault();
+      }
+    }, { passive: false });
+    mask.addEventListener('touchend', (e) => {
+      if (e.touches.length) return;
+      const wasPinch = !!pinch;
+      pinch = null;
+      if (wasPinch) {
+        if ((state.lbZoom || 1) < 1.08) setLbZoom(1);
+        start = null;
+        return;
+      }
+      if (start) {
+        const t = e.changedTouches[0];
+        const dx = t.clientX - start.x, dy = t.clientY - start.y;
+        if (Date.now() - start.t < 600 && Math.abs(dx) > 60 && Math.abs(dy) < 80) lbStep(dx < 0 ? 1 : -1);
+        start = null;
+      }
+    });
+    img.addEventListener('dblclick', () => {
+      setLbZoom((state.lbZoom || 1) > 1.05 ? 1 : 2);
+    });
+  }
+
   /* ---------------- 上传 ---------------- */
   async function submitUpload() {
     const type = up.type;
@@ -637,6 +792,7 @@
       const isRef = type === 'reference';
       const full = await compressImage(up.file, isRef ? 1400 : 1600, 0.86);
       const thumb = await compressImage(up.file, 640, 0.76);
+      const blur = await makeBlur(up.file);
       const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
       const prefix = type === 'gallery' ? 'images/gallery' : type === 'practice' ? 'images/practice' : 'images/reference';
       const item = {
@@ -646,7 +802,7 @@
         title: $('#fTitle').value.trim(),
         tags: parseTags($('#fTags').value),
         note: $('#fNote').value.trim(),
-        w: full.w, h: full.h,
+        w: full.w, h: full.h, blur,
         file: prefix + '/' + id + '.jpg',
         thumb: prefix + '/' + id + '_t.jpg',
       };
@@ -870,8 +1026,9 @@
   function makeEmbers() {
     const box = $('#embers');
     if (!box) return;
+    const count = window.innerWidth <= 760 ? 8 : 18;
     let html = '';
-    for (let i = 0; i < 18; i++) {
+    for (let i = 0; i < count; i++) {
       html += '<span style="left:' + (Math.random() * 100).toFixed(2) + 'vw;' +
         'animation-duration:' + (Math.random() * 16 + 14).toFixed(1) + 's;' +
         'animation-delay:-' + (Math.random() * 24).toFixed(1) + 's;' +
@@ -881,6 +1038,131 @@
     box.innerHTML = html;
   }
 
+  /* ---------------- 点击粒子（金屑 + 花瓣） ---------------- */
+  const fx = { cv: null, ctx: null, parts: [], raf: 0, w: 0, h: 0 };
+  function initFx() {
+    fx.cv = $('#fx');
+    if (!fx.cv) return;
+    fx.ctx = fx.cv.getContext('2d');
+    resizeFx();
+    window.addEventListener('resize', resizeFx);
+  }
+  function resizeFx() {
+    if (!fx.cv) return;
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    fx.w = window.innerWidth; fx.h = window.innerHeight;
+    fx.cv.width = Math.round(fx.w * dpr);
+    fx.cv.height = Math.round(fx.h * dpr);
+    fx.cv.style.width = fx.w + 'px';
+    fx.cv.style.height = fx.h + 'px';
+    fx.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  function burst(x, y, n) {
+    if (!fx.ctx) return;
+    const golds = ['#f3e3b7', '#c9a562', '#e6c98a'];
+    for (let i = 0; i < n; i++) {
+      const ang = Math.random() * Math.PI * 2;
+      const sp = Math.random() * 4 + 1.6;
+      const petal = i < 2;
+      fx.parts.push({
+        x, y,
+        vx: Math.cos(ang) * sp,
+        vy: Math.sin(ang) * sp - 1.6,
+        g: 0.16,
+        t0: performance.now(),
+        dur: 700 + Math.random() * 500,
+        size: petal ? 7 + Math.random() * 4 : 1.6 + Math.random() * 2.4,
+        color: petal ? '#b03a4d' : golds[i % 3],
+        shape: petal ? 'petal' : 'dot',
+        rot: Math.random() * 6.3,
+        vr: (Math.random() - 0.5) * 0.2,
+      });
+    }
+    if (!fx.raf) fx.raf = requestAnimationFrame(loopFx);
+  }
+  function loopFx() {
+    const c = fx.ctx;
+    c.clearRect(0, 0, fx.w, fx.h);
+    const now = performance.now();
+    fx.parts = fx.parts.filter((p) => {
+      const t = (now - p.t0) / p.dur;
+      if (t >= 1) return false;
+      p.x += p.vx; p.y += p.vy; p.vy += p.g; p.vx *= 0.985; p.rot += p.vr;
+      c.globalAlpha = 1 - t;
+      c.fillStyle = p.color;
+      if (p.shape === 'petal') {
+        c.save(); c.translate(p.x, p.y); c.rotate(p.rot);
+        c.beginPath(); c.ellipse(0, 0, p.size * 0.65, p.size * 1.1, 0, 0, Math.PI * 2); c.fill(); c.restore();
+      } else {
+        c.beginPath(); c.arc(p.x, p.y, p.size, 0, Math.PI * 2); c.fill();
+      }
+      return true;
+    });
+    c.globalAlpha = 1;
+    if (fx.parts.length) fx.raf = requestAnimationFrame(loopFx);
+    else { fx.raf = 0; c.clearRect(0, 0, fx.w, fx.h); }
+  }
+
+  /* ---------------- 点击画框：闪金 + 涟漪 + 开灯箱 ---------------- */
+  function galleryClick(card, e) {
+    if (!$('#lightbox').hidden || !$('#uploadModal').hidden) return;
+    const id = card.dataset.id;
+    if (RM.matches) { openLightbox('gallery', id); return; }
+    if (card.dataset.busy === '1') return;
+    card.dataset.busy = '1';
+    const r = card.getBoundingClientRect();
+    const x = (e && typeof e.clientX === 'number' && e.clientX) ? e.clientX : r.left + r.width / 2;
+    const y = (e && typeof e.clientY === 'number' && e.clientY) ? e.clientY : r.top + r.height / 2;
+    const n = window.innerWidth <= 760 ? 9 : 16;
+    burst(x, y, n);
+    card.classList.add('flash');
+    setTimeout(() => {
+      card.classList.remove('flash');
+      card.dataset.busy = '';
+      openLightbox('gallery', id);
+    }, 230);
+  }
+
+  /* ---------------- 落花 ---------------- */
+  function makePetals() {
+    const box = $('#petals');
+    if (!box || RM.matches) return;
+    const n = window.innerWidth <= 760 ? 5 : 8;
+    let html = '';
+    for (let i = 0; i < n; i++) {
+      html += '<span class="petal" style="left:' + (Math.random() * 96).toFixed(1) + '%;' +
+        '--dur:' + (Math.random() * 10 + 14).toFixed(1) + 's;' +
+        '--delay:-' + (Math.random() * 24).toFixed(1) + 's;' +
+        '--sway:' + (Math.random() * 70 + 20).toFixed(0) + 'px;' +
+        '--sz:' + (Math.random() * 8 + 11).toFixed(0) + 'px">' +
+        '<svg viewBox="0 0 100 100"><use href="#petal"/></svg></span>';
+    }
+    box.innerHTML = html;
+  }
+
+  /* ---------------- 开场：标题逐字 + 首次描画 ---------------- */
+  function initIntro() {
+    const hero = $('.hero');
+    if (!hero) return;
+    let seen = '1';
+    try { seen = sessionStorage.getItem('na-intro') || ''; } catch (e) { /* ignore */ }
+    if (seen || RM.matches) hero.classList.add('settled');
+    else { try { sessionStorage.setItem('na-intro', '1'); } catch (e) { /* ignore */ } }
+    const t = $('#heroTitle');
+    if (t && !t.querySelector('.ch')) {
+      let html = '';
+      let i = 0;
+      for (const ch of t.textContent) {
+        if (ch === ' ') { html += ' '; continue; }
+        html += '<span class="ch" style="--i:' + i + '">' + esc(ch) + '</span>';
+        i++;
+      }
+      t.innerHTML = html;
+    }
+  }
+
+  const debounce = (fn, ms) => { let t = null; return function () { clearTimeout(t); const a = arguments, c = this; t = setTimeout(() => fn.apply(c, a), ms); }; };
+
   /* ---------------- 事件 ---------------- */
   function bind() {
     bindTilt();
@@ -888,10 +1170,13 @@
     $$('[data-open-upload]').forEach((b) => { b.addEventListener('click', () => openUpload(b.dataset.openUpload)); });
     $('#fab').addEventListener('click', () => openUpload(state.view === 'vault' ? 'gallery' : state.view));
 
-    // 卡片 / 时间轴 → 灯箱
+    // 卡片 / 时间轴 → 灯箱（画廊画框带点击特效）
     document.addEventListener('click', (e) => {
       const card = e.target.closest('.card');
-      if (card && card.dataset.id) { openLightbox(card.dataset.type, card.dataset.id); return; }
+      if (card && card.dataset.id) {
+        if (card.dataset.type === 'gallery') { galleryClick(card, e); return; }
+        openLightbox(card.dataset.type, card.dataset.id); return;
+      }
       const tl = e.target.closest('.tl-item');
       if (tl && tl.dataset.id) { openLightbox('practice', tl.dataset.id); return; }
       const tagBtn = e.target.closest('#refTagCloud button');
@@ -907,9 +1192,12 @@
     $$('[data-close]').forEach((b) => b.addEventListener('click', closeUpload));
     $('[data-close-lb]').addEventListener('click', closeLightbox);
     document.addEventListener('keydown', (e) => {
-      if (e.key !== 'Escape') return;
-      if (!$('#lightbox').hidden) closeLightbox();
-      else if (!$('#uploadModal').hidden) closeUpload();
+      if (!$('#lightbox').hidden) {
+        if (e.key === 'Escape') { closeLightbox(); return; }
+        if (e.key === 'ArrowLeft') { lbStep(-1); return; }
+        if (e.key === 'ArrowRight') { lbStep(1); return; }
+      }
+      if (e.key === 'Escape' && !$('#uploadModal').hidden) closeUpload();
     });
 
     // 上传区
@@ -925,6 +1213,10 @@
     });
     $('#submitUpload').addEventListener('click', submitUpload);
     $('#lbDelete').addEventListener('click', deleteLightboxItem);
+    $('#lbPrev').addEventListener('click', (e) => { e.stopPropagation(); lbStep(-1); });
+    $('#lbNext').addEventListener('click', (e) => { e.stopPropagation(); lbStep(1); });
+    bindLbGestures();
+    window.addEventListener('resize', debounce(layoutGallery, 160));
 
     // 参考页
     $('#refQuery').addEventListener('input', renderRefLinks);
@@ -976,6 +1268,9 @@
   async function init() {
     makeStars();
     makeEmbers();
+    makePetals();
+    initFx();
+    initIntro();
     const savedCfg = await kvGet('config');
     state.config = Object.assign(blankConfig(), savedCfg || {});
     const saved = await kvGet('data');
