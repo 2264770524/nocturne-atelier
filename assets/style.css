@@ -906,3 +906,6 @@ button,.card,.tl-item,.tab,.fab,.ref-link,.badge,.tag-cloud button{
   .card--gallery .mat::after{inset:6px}
   .card--gallery .orn{width:34px;height:34px}
 }
+
+/* v6.1 修复：内衬在 preserve-3d 下被画框底板挡住，导致画作不显示 */
+.card--gallery .mat{transform:none}
