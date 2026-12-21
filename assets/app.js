@@ -403,7 +403,12 @@
     const title = esc(it.title || '无名之画');
     const tags = (it.tags || []).slice(0, 3).map((t) => '<span>' + esc(t) + '</span>').join('');
     const blur = it.blur || '';
-    const matStyle = blur ? ' style="background-image:url(\'' + blur + '\'),linear-gradient(180deg,#191324,#0b0912)"' : '';
+    const tints = [['#1b1430', '#0b0912'], ['#2c1018', '#12070b'], ['#0f1b30', '#080d16'], ['#122018', '#070c09']];
+    let hh = 0;
+    for (let k = 0; k < it.id.length; k++) hh = (hh * 31 + it.id.charCodeAt(k)) >>> 0;
+    const tn = tints[hh % tints.length];
+    const matStyle = ' style="background-image:' + (blur ? 'url(\'' + blur + '\'),' : '') +
+      'linear-gradient(180deg,' + tn[0] + ',' + tn[1] + ')"';
     const delay = Math.min((idx || 0) * 60, 540);
     return '<article class="card card--gallery" data-id="' + esc(it.id) + '" data-type="gallery" style="--cw:' + cw + 'px;--ih:' + ih + 'px;--d:' + delay + 'ms">' +
       '<div class="niche" aria-hidden="true"></div>' +
@@ -530,8 +535,8 @@
       }).join('') + '</div>';
     });
     grid.innerHTML = html;
+    observeCards();
   }
-
 
   function renderGallery() {
     renderGalleryFilter();
@@ -1504,6 +1509,37 @@
     }
   }
 
+  /* ---------------- 滚动画作逐幅点亮 ---------------- */
+  let cardIO = null;
+  function observeCards() {
+    const cards = $$('.card--gallery');
+    if (!cards.length) return;
+    if (!('IntersectionObserver' in window)) { cards.forEach((c) => c.classList.add('seen')); return; }
+    if (!cardIO) {
+      cardIO = new IntersectionObserver((entries) => {
+        for (const en of entries) {
+          if (en.isIntersecting) { en.target.classList.add('seen'); cardIO.unobserve(en.target); }
+        }
+      }, { rootMargin: '0px 0px -6% 0px', threshold: 0.1 });
+    }
+    cards.forEach((c) => { if (!c.classList.contains('seen')) cardIO.observe(c); });
+  }
+
+  /* ---------------- 滚动视差 ---------------- */
+  let parRaf = 0;
+  function initParallax() {
+    if (RM.matches) return;
+    const root = document.documentElement;
+    window.addEventListener('scroll', () => {
+      if (parRaf) return;
+      parRaf = requestAnimationFrame(() => {
+        parRaf = 0;
+        const y = Math.min(window.scrollY || 0, 700);
+        root.style.setProperty('--sy', y.toFixed(0) + 'px');
+      });
+    }, { passive: true });
+  }
+
   /* ---------------- 烛光跟随 ---------------- */
   function initTorch() {
     if (!window.matchMedia('(hover: hover) and (pointer: fine)').matches) return;
@@ -1517,16 +1553,6 @@
       tx = e.clientX; ty = e.clientY;
       if (!raf) raf = requestAnimationFrame(() => { raf = 0; set(tx, ty); });
     }, { passive: true });
-  }
-
-  /* ---------------- 泥金首字母 ---------------- */
-  function decorateTitles() {
-    $$('.section-head h3, .page-banner h3').forEach((h) => {
-      if (h.querySelector('.cap')) return;
-      const txt = h.textContent.trim();
-      if (!txt) return;
-      h.innerHTML = '<span class="cap">' + esc(txt[0]) + '</span>' + esc(txt.slice(1));
-    });
   }
 
   /* ---------------- 事件 ---------------- */
@@ -1662,7 +1688,7 @@
     initFx();
     initIntro();
     initTorch();
-    decorateTitles();
+    initParallax();
     const savedCfg = await kvGet('config');
     state.config = Object.assign(blankConfig(), savedCfg || {});
     const saved = await kvGet('data');
