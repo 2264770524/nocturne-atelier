@@ -20,6 +20,7 @@
   const ST_BLOB = 'blobs';
   let dbPromise = null;
   const localUrls = new Map();
+  const localThumbUrls = new Map();
 
   function db() {
     if (!dbPromise) {
@@ -82,7 +83,11 @@
         rq.onsuccess = () => {
           const c = rq.result;
           if (c) {
-            if (c.value instanceof Blob) localUrls.set(c.key, URL.createObjectURL(c.value));
+            if (c.value instanceof Blob) {
+            const k = String(c.key);
+            if (k.slice(-2) === '_t') localThumbUrls.set(k.slice(0, -2), URL.createObjectURL(c.value));
+            else localUrls.set(k, URL.createObjectURL(c.value));
+          }
             c.continue();
           } else res();
         };
@@ -100,13 +105,14 @@
     refTag: '',
     lb: null,
   };
-  const up = { type: 'gallery', file: null, previewUrl: '' };
+  const up = { type: 'gallery', file: null, previewUrl: '', mode: 'new', editId: null };
 
   function parseTags(s) {
     return String(s || '').split(/[,，、\s]+/).map((x) => x.trim()).filter(Boolean).slice(0, 12);
   }
   const byDateDesc = (a, b) => (b.date || '').localeCompare(a.date || '') || (b.created || 0) - (a.created || 0);
   const imgSrc = (it) => localUrls.get(it.id) || it.file || '';
+  const thumbSrc = (it) => localThumbUrls.get(it.id) || localUrls.get(it.id) || it.thumb || it.file || '';
 
   function persistData() { return kvSet('data', state.data); }
 
@@ -118,6 +124,30 @@
     syncPill.title = msg || '';
   }
   let toastTimer = null;
+  let undoTimer = null;
+  let undoAction = null;
+  function showUndo(msg, onUndo, onExpire, ms) {
+    const t = $('#toast');
+    clearTimeout(toastTimer);
+    clearTimeout(undoTimer);
+    undoAction = onUndo;
+    t.className = 'toast undo';
+    t.innerHTML = '<span>' + esc(msg) + '</span><button type="button" class="toast-btn" id="toastUndo">撤销</button>';
+    t.hidden = false;
+    const btn = $('#toastUndo');
+    if (btn) btn.addEventListener('click', () => {
+      clearTimeout(undoTimer);
+      t.hidden = true;
+      const f = undoAction;
+      undoAction = null;
+      if (f) f();
+    });
+    undoTimer = setTimeout(() => {
+      t.hidden = true;
+      undoAction = null;
+      if (onExpire) onExpire();
+    }, ms || 6000);
+  }
   function toast(msg, kind) {
     const t = $('#toast');
     t.textContent = msg;
@@ -311,12 +341,17 @@
     }
   }
 
-  async function pushDataFile(type) {
+  async function pushDataFile(type, preferLocal) {
     const remote = await ghGetJson(type);
     const remoteItems = remote ? remote.items : [];
     const ids = new Set(remoteItems.map((i) => i.id));
     const localOnly = state.data[type].filter((i) => !ids.has(i.id));
-    const merged = remoteItems.concat(localOnly).sort(byDateDesc);
+    let merged = remoteItems;
+    if (preferLocal) {
+      const localById = new Map(state.data[type].map((i) => [i.id, i]));
+      merged = remoteItems.map((r) => localById.get(r.id) || r);
+    }
+    merged = merged.concat(localOnly).sort(byDateDesc);
     await ghPutJson(type, merged, remote ? remote.sha : null);
     state.data[type] = merged;
     await persistData();
@@ -372,7 +407,7 @@
     return '<article class="card card--gallery" data-id="' + esc(it.id) + '" data-type="gallery" style="--cw:' + cw + 'px;--ih:' + ih + 'px;--d:' + delay + 'ms">' +
       '<div class="niche" aria-hidden="true"></div>' +
       '<div class="frame">' +
-      '<div class="mat"' + matStyle + '><img loading="lazy" decoding="async" src="' + esc(src) + '" alt="' + title + '" onload="this.classList.add(&quot;loaded&quot;)"></div>' +
+      '<div class="mat"' + matStyle + '><img loading="lazy" decoding="async" src="' + esc(thumbSrc(it)) + '" alt="' + title + '" onload="this.classList.add(&quot;loaded&quot;)"></div>' +
       '<span class="frame-crest" aria-hidden="true"><svg viewBox="0 0 100 100"><use href="#rose"/></svg></span>' +
       '</div>' +
       '<div class="plaque">' +
@@ -393,7 +428,7 @@
     const title = esc(it.title || (type === 'reference' ? '未命名参考' : '无名之画'));
     const meta = it.date ? esc(it.date) : '';
     return '<article class="card" data-id="' + esc(it.id) + '" data-type="' + type + '">' +
-      '<div class="card-img"><img loading="lazy" src="' + esc(src) + '" alt="' + title + '"></div>' +
+      '<div class="card-img"><img loading="lazy" src="' + esc(thumbSrc(it)) + '" alt="' + title + '"></div>' +
       '<div class="card-body">' +
       '<span class="card-orn">✦</span>' +
       '<div class="card-title">' + title + '</div>' +
@@ -460,7 +495,7 @@
       const src = imgSrc(it);
       const tags = (it.tags || []).map((t) => '<span>#' + esc(t) + '</span>').join('');
       return '<div class="tl-item" data-id="' + esc(it.id) + '" data-type="practice">' +
-        '<img class="tl-thumb" loading="lazy" src="' + esc(src) + '" alt="">' +
+        '<img class="tl-thumb" loading="lazy" src="' + esc(thumbSrc(it)) + '" alt="">' +
         '<div class="tl-body">' +
         '<div class="tl-top"><span class="tl-date">' + esc(it.date || '') + '</span><span class="tl-title">' + esc(it.title || it.type || '练习') + '</span></div>' +
         '<div class="tl-meta">' +
@@ -601,6 +636,45 @@
     renderPractice();
     renderReference();
     renderStats();
+    renderChronicle();
+  }
+
+  /* ---------------- 编年史 ---------------- */
+  function romanYear(n) {
+    const map = [[1000, 'M'], [900, 'CM'], [500, 'D'], [400, 'CD'], [100, 'C'], [90, 'XC'], [50, 'L'], [40, 'XL'], [10, 'X'], [9, 'IX'], [5, 'V'], [4, 'IV'], [1, 'I']];
+    let out = '';
+    for (const [v, r] of map) { while (n >= v) { out += r; n -= v; } }
+    return out;
+  }
+  function renderChronicle() {
+    const sec = $('#chronSec');
+    const box = $('#chronicle');
+    if (!sec || !box) return;
+    const all = [];
+    for (const it of state.data.gallery) all.push({ type: 'gallery', it });
+    for (const it of state.data.practice) all.push({ type: 'practice', it });
+    if (!all.length) { sec.hidden = true; box.innerHTML = ''; return; }
+    sec.hidden = false;
+    const years = {};
+    for (const e of all) {
+      const y = (e.it.date || '').slice(0, 4) || '—';
+      (years[y] = years[y] || []).push(e);
+    }
+    const ys = Object.keys(years).sort((a, b) => b.localeCompare(a));
+    box.innerHTML = ys.map((y) => {
+      const list = years[y].sort((a, b) => (b.it.date || '').localeCompare(a.it.date || ''));
+      const items = list.map((e) => {
+        const it = e.it;
+        const d = (it.date || '').slice(5).replace('-', '·') || '··';
+        const label = it.title || (e.type === 'practice' ? (it.type || '练习') : '无名之画');
+        return '<button type="button" class="chron-item" data-type="' + e.type + '" data-id="' + esc(it.id) + '">' +
+          '<span class="chron-thumb"><img loading="lazy" src="' + esc(thumbSrc(it)) + '" alt=""></span>' +
+          '<span class="chron-info"><b>' + esc(d) + '</b><i>' + esc(label) + '</i></span>' +
+          '</button>';
+      }).join('');
+      return '<div class="chron-year"><div class="chron-year-num">' + (isNaN(+y) ? esc(y) : romanYear(+y)) + '<small>' + esc(y) + '</small></div>' +
+        '<div class="chron-list">' + items + '</div></div>';
+    }).join('');
   }
 
   /* ---------------- 视图切换 ---------------- */
@@ -634,12 +708,51 @@
     if ($('#uploadModal').hidden) document.body.style.overflow = '';
     state.lb = null;
     setLbZoom(1);
+    resetDeleteBtn();
+  }
+
+  function applyUploadTypeUI(type) {
+    const modal = $('#uploadModal');
+    const isRef = type === 'reference';
+    const row = $('.field-row', modal);
+    row.hidden = isRef;
+    row.style.gridTemplateColumns = '1fr 1fr';
+    $('#durationWrap').hidden = type !== 'practice';
+    $('#typeWrap').hidden = type !== 'practice';
+    $('#sourceWrap').hidden = !isRef;
+    if (type === 'gallery') row.style.gridTemplateColumns = '1fr';
+  }
+
+  function openEdit(type, id) {
+    if (['gallery', 'practice', 'reference'].indexOf(type) < 0) return;
+    const it = (state.data[type] || []).find((i) => i.id === id);
+    if (!it) return;
+    up.type = type; up.file = null; up.mode = 'edit'; up.editId = id;
+    if (up.previewUrl) { URL.revokeObjectURL(up.previewUrl); up.previewUrl = ''; }
+    const modal = $('#uploadModal');
+    $('#uploadTitle').textContent = '修改' + (type === 'gallery' ? '画作' : type === 'practice' ? '练习' : '参考');
+    $('#fTitle').value = it.title || '';
+    $('#fTags').value = (it.tags || []).join(', ');
+    $('#fNote').value = it.note || '';
+    $('#fSource').value = it.source || '';
+    $('#fDate').value = it.date || todayStr();
+    $('#fDuration').value = it.duration || 30;
+    $('#fType').value = it.type || '速写';
+    applyUploadTypeUI(type);
+    const p = $('#previewImg');
+    p.src = thumbSrc(it);
+    p.hidden = false;
+    $('#dzIdle').hidden = true;
+    $('#fileInput').value = '';
+    openModal(modal);
   }
 
   function openUpload(type, prefill) {
     if (['gallery', 'practice', 'reference'].indexOf(type) < 0) type = 'gallery';
     up.type = type;
     up.file = null;
+    up.mode = 'new';
+    up.editId = null;
     if (up.previewUrl) { URL.revokeObjectURL(up.previewUrl); up.previewUrl = ''; }
     const modal = $('#uploadModal');
     $('#uploadTitle').textContent = type === 'gallery' ? '入藏新作' : type === 'practice' ? '记一笔练习' : '收一张参考';
@@ -655,14 +768,7 @@
     $('#dzIdle').hidden = false;
     $('#fileInput').value = '';
 
-    const isRef = type === 'reference';
-    const row = $('.field-row', modal);
-    row.hidden = isRef;
-    row.style.gridTemplateColumns = '1fr 1fr';
-    $('#durationWrap').hidden = type !== 'practice';
-    $('#typeWrap').hidden = type !== 'practice';
-    $('#sourceWrap').hidden = !isRef;
-    if (type === 'gallery') row.style.gridTemplateColumns = '1fr';
+    applyUploadTypeUI(type);
 
     if (prefill && prefill.file) {
       setUploadFile(prefill.file);
@@ -725,8 +831,15 @@
     $('#lbNote').textContent = it.note || '';
     $('#lbNote').hidden = !it.note;
     $('#lbTags').innerHTML = (it.tags || []).map((t) => '<span>' + esc(t) + '</span>').join('');
-    $('#lbDelete').textContent = type === 'reference' ? '移出镜中' : '移出收藏';
-    openModal($('#lightbox'));
+    resetDeleteBtn();
+    const lb = $('#lightbox');
+    lb.classList.remove('fog');
+    openModal(lb);
+    // 雾门：金雾漫过再显画
+    if (!RM.matches) {
+      lb.classList.add('fog');
+      setTimeout(() => lb.classList.remove('fog'), 1000);
+    }
   }
 
   function lbStep(dir) {
@@ -785,8 +898,72 @@
   }
 
   /* ---------------- 上传 ---------------- */
+  async function submitEdit() {
+    const type = up.type;
+    const id = up.editId;
+    const arr = state.data[type] || [];
+    const it = arr.find((i) => i.id === id);
+    if (!it) { closeUpload(); return; }
+    const btn = $('#submitUpload');
+    btn.disabled = true;
+    btn.textContent = '封 存 中 …';
+    try {
+      it.title = $('#fTitle').value.trim();
+      it.tags = parseTags($('#fTags').value);
+      it.note = $('#fNote').value.trim();
+      it.date = $('#fDate').value || it.date || todayStr();
+      if (type === 'practice') {
+        it.duration = Math.max(1, Math.min(1440, parseInt($('#fDuration').value, 10) || 30));
+        it.type = $('#fType').value;
+      }
+      if (type === 'reference') it.source = $('#fSource').value.trim() || undefined;
+      let newFiles = null;
+      if (up.file) {
+        const full = await compressImage(up.file, type === 'reference' ? 1400 : 1600, 0.86);
+        const thumb = await compressImage(up.file, 640, 0.76);
+        const blur = await makeBlur(up.file);
+        if (localUrls.get(id)) URL.revokeObjectURL(localUrls.get(id));
+        if (localThumbUrls.get(id)) URL.revokeObjectURL(localThumbUrls.get(id));
+        localUrls.set(id, URL.createObjectURL(full.blob));
+        localThumbUrls.set(id, URL.createObjectURL(thumb.blob));
+        await blobSet(id, full.blob);
+        await blobSet(id + '_t', thumb.blob);
+        it.w = full.w; it.h = full.h; it.blur = blur;
+        if (!it.file) {
+          const prefix = type === 'gallery' ? 'images/gallery' : type === 'practice' ? 'images/practice' : 'images/reference';
+          it.file = prefix + '/' + id + '.jpg';
+          it.thumb = prefix + '/' + id + '_t.jpg';
+        }
+        newFiles = [{ path: it.file, blob: full.blob }, { path: it.thumb, blob: thumb.blob }];
+      }
+      arr.sort(byDateDesc);
+      await persistData();
+      renderAll();
+      closeUpload();
+      toast('✦ 已修改', 'ok');
+      if (ghReady()) {
+        setSync('busy');
+        try {
+          if (newFiles) for (const f of newFiles) await ghPutBinary(f.path, f.blob, 'Update ' + type + ' ' + id);
+          await pushDataFile(type, true);
+          setSync('ok');
+        } catch (e) {
+          console.error(e);
+          setSync('err', e.message);
+          toast('未能送达 GitHub：' + e.message, 'err');
+        }
+      }
+    } catch (e) {
+      console.error(e);
+      toast('修改失败：' + e.message, 'err');
+    }
+    btn.disabled = false;
+    btn.textContent = '封 存';
+  }
+
   async function submitUpload() {
     const type = up.type;
+    if (up.mode === 'edit') return submitEdit();
     if (!up.file) { toast('先选一张图', 'err'); return; }
     const btn = $('#submitUpload');
     btn.disabled = true;
@@ -816,7 +993,9 @@
       if (isRef && $('#fSource').value.trim()) item.source = $('#fSource').value.trim();
 
       localUrls.set(id, URL.createObjectURL(full.blob));
+      localThumbUrls.set(id, URL.createObjectURL(thumb.blob));
       await blobSet(id, full.blob);
+      await blobSet(id + '_t', thumb.blob);
       state.data[type].unshift(item);
       state.data[type].sort(byDateDesc);
       await persistData();
@@ -838,33 +1017,77 @@
     btn.textContent = '封 存';
   }
 
-  /* ---------------- 删除 ---------------- */
-  async function deleteLightboxItem() {
+  /* ---------------- 删除（二次确认 + 6 秒撤销） ---------------- */
+  let delArm = 0;
+  let pendingDel = null;
+  function resetDeleteBtn() {
+    clearTimeout(delArm);
+    delArm = 0;
+    const b = $('#lbDelete');
+    if (b) {
+      b.classList.remove('arming');
+      b.textContent = state.lb && state.lb.type === 'reference' ? '移出镜中' : '移出收藏';
+    }
+  }
+  function onDeleteClick() {
     if (!state.lb) return;
-    const { type, id } = state.lb;
-    const it = state.data[type].find((i) => i.id === id);
-    if (!it) return;
-    state.data[type] = state.data[type].filter((i) => i.id !== id);
-    const u = localUrls.get(id);
-    if (u) { URL.revokeObjectURL(u); localUrls.delete(id); }
-    await blobDel(id);
-    await persistData();
-    closeLightbox();
-    renderAll();
-    toast('已移出');
+    const b = $('#lbDelete');
+    if (!b.classList.contains('arming')) {
+      b.classList.add('arming');
+      b.textContent = '再点一次确认';
+      clearTimeout(delArm);
+      delArm = setTimeout(resetDeleteBtn, 2600);
+      return;
+    }
+    resetDeleteBtn();
+    deleteLightboxItem();
+  }
+  async function finalizeDelete(job) {
+    const { type, item } = job;
+    const u = localUrls.get(item.id);
+    if (u) { URL.revokeObjectURL(u); localUrls.delete(item.id); }
+    const t = localThumbUrls.get(item.id);
+    if (t) { URL.revokeObjectURL(t); localThumbUrls.delete(item.id); }
+    await blobDel(item.id);
+    await blobDel(item.id + '_t');
     if (ghReady()) {
       setSync('busy');
       try {
         const r = await ghGetJson(type);
-        if (r) await ghPutJson(type, r.items.filter((i) => i.id !== id), r.sha);
-        await ghDeleteFile(it.file, 'Remove ' + type + ' ' + id).catch(() => {});
-        await ghDeleteFile(it.thumb, 'Remove thumb ' + id).catch(() => {});
+        if (r) await ghPutJson(type, r.items.filter((i) => i.id !== item.id), r.sha);
+        await ghDeleteFile(item.file, 'Remove ' + type + ' ' + item.id).catch(() => {});
+        await ghDeleteFile(item.thumb, 'Remove thumb ' + item.id).catch(() => {});
         setSync('ok');
       } catch (e) {
         setSync('err', e.message);
         toast('远端移除失败：' + e.message, 'err');
       }
     }
+  }
+  function deleteLightboxItem() {
+    if (!state.lb) return;
+    const { type, id } = state.lb;
+    const item = state.data[type].find((i) => i.id === id);
+    if (!item) return;
+    if (pendingDel) { const old = pendingDel; pendingDel = null; finalizeDelete(old); }
+    state.data[type] = state.data[type].filter((i) => i.id !== id);
+    closeLightbox();
+    renderAll();
+    const job = { type, item };
+    pendingDel = job;
+    showUndo('已移出 · 6 秒内可撤销', () => {
+      if (pendingDel !== job) return;
+      pendingDel = null;
+      state.data[type].push(item);
+      state.data[type].sort(byDateDesc);
+      persistData();
+      renderAll();
+      toast('✦ 已放回', 'ok');
+    }, () => {
+      if (pendingDel !== job) return;
+      pendingDel = null;
+      finalizeDelete(job);
+    }, 6000);
   }
 
   /* ---------------- 参考图链接 ---------------- */
@@ -1166,6 +1389,72 @@
 
   const debounce = (fn, ms) => { let t = null; return function () { clearTimeout(t); const a = arguments, c = this; t = setTimeout(() => fn.apply(c, a), ms); }; };
 
+  /* ---------------- 环境音（WebAudio 合成：风 + 烛火细响） ---------------- */
+  const amb = { ctx: null, on: false, master: null, crackleTimer: null, startCrackle: null };
+  function buildAmbience() {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return false;
+    const ctx = new AC();
+    const master = ctx.createGain();
+    master.gain.value = 0;
+    master.connect(ctx.destination);
+
+    const len = ctx.sampleRate * 2;
+    const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+    const data = buf.getChannelData(0);
+    let last = 0;
+    for (let i = 0; i < len; i++) {
+      const white = Math.random() * 2 - 1;
+      last = (last + 0.02 * white) / 1.02;
+      data[i] = last * 3.2;
+    }
+    const noise = ctx.createBufferSource(); noise.buffer = buf; noise.loop = true;
+    const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 420; lp.Q.value = 0.6;
+    const windGain = ctx.createGain(); windGain.gain.value = 0.16;
+    const lfo = ctx.createOscillator(); lfo.frequency.value = 0.08;
+    const lfoGain = ctx.createGain(); lfoGain.gain.value = 0.07;
+    lfo.connect(lfoGain); lfoGain.connect(windGain.gain);
+    noise.connect(lp); lp.connect(windGain); windGain.connect(master);
+    noise.start(); lfo.start();
+
+    const crackle = () => {
+      if (!amb.on) return;
+      const t = ctx.currentTime;
+      const src = ctx.createBufferSource(); src.buffer = buf;
+      src.playbackRate.value = 1.4 + Math.random();
+      const bp = ctx.createBiquadFilter(); bp.type = 'bandpass';
+      bp.frequency.value = 1400 + Math.random() * 2200; bp.Q.value = 1.6;
+      const g = ctx.createGain();
+      const dur = 0.02 + Math.random() * 0.05;
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(0.1 + Math.random() * 0.08, t + 0.012);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      src.connect(bp); bp.connect(g); g.connect(master);
+      src.start(t, Math.random() * 1.5, dur + 0.06);
+      amb.crackleTimer = setTimeout(crackle, 400 + Math.random() * 3200);
+    };
+    amb.ctx = ctx; amb.master = master; amb.startCrackle = crackle;
+    return true;
+  }
+  function toggleSound() {
+    const btn = $('#soundBtn');
+    if (!amb.ctx && !buildAmbience()) { toast('此浏览器不支持环境音', 'err'); return; }
+    if (amb.ctx.state === 'suspended') amb.ctx.resume();
+    amb.on = !amb.on;
+    const t = amb.ctx.currentTime;
+    amb.master.gain.cancelScheduledValues(t);
+    amb.master.gain.setTargetAtTime(amb.on ? 0.5 : 0, t, 0.5);
+    btn.classList.toggle('on', amb.on);
+    btn.textContent = amb.on ? '♫' : '♪';
+    if (amb.on) {
+      if (amb.crackleTimer) clearTimeout(amb.crackleTimer);
+      amb.crackleTimer = setTimeout(amb.startCrackle, 700);
+    } else if (amb.crackleTimer) {
+      clearTimeout(amb.crackleTimer);
+      amb.crackleTimer = null;
+    }
+  }
+
   /* ---------------- 事件 ---------------- */
   function bind() {
     bindTilt();
@@ -1175,6 +1464,8 @@
 
     // 卡片 / 时间轴 → 灯箱（画廊画框带点击特效）
     document.addEventListener('click', (e) => {
+      const chron = e.target.closest('.chron-item');
+      if (chron && chron.dataset.id) { openLightbox(chron.dataset.type, chron.dataset.id); return; }
       const card = e.target.closest('.card');
       if (card && card.dataset.id) {
         if (card.dataset.type === 'gallery') { galleryClick(card, e); return; }
@@ -1215,7 +1506,9 @@
       if (e.dataTransfer.files && e.dataTransfer.files[0]) setUploadFile(e.dataTransfer.files[0]);
     });
     $('#submitUpload').addEventListener('click', submitUpload);
-    $('#lbDelete').addEventListener('click', deleteLightboxItem);
+    $('#lbDelete').addEventListener('click', onDeleteClick);
+    $('#lbEdit').addEventListener('click', () => { if (state.lb) { const b = state.lb; closeLightbox(); openEdit(b.type, b.id); } });
+    $('#soundBtn').addEventListener('click', toggleSound);
     $('#lbPrev').addEventListener('click', (e) => { e.stopPropagation(); lbStep(-1); });
     $('#lbNext').addEventListener('click', (e) => { e.stopPropagation(); lbStep(1); });
     bindLbGestures();
@@ -1228,11 +1521,16 @@
 
     // 旧日之画
     $('#recallBtn').addEventListener('click', () => {
-      const list = state.data.gallery;
-      if (!list.length) { toast('画廊还空着，先入藏一幅吧'); return; }
-      const it = list[Math.floor(Math.random() * list.length)];
-      openLightbox('gallery', it.id);
-      toast('✦ 旧日之画，再次相遇');
+      const works = state.data.gallery;
+      const refs = state.data.reference;
+      const pool = works.length ? works : refs;
+      if (!pool.length) { toast('画廊还空着，先入藏一幅吧'); return; }
+      const d = todayStr().replace(/-/g, '');
+      let h = 0;
+      for (let i = 0; i < d.length; i++) h = (h * 31 + d.charCodeAt(i)) >>> 0;
+      const it = pool[h % pool.length];
+      openLightbox(works.length ? 'gallery' : 'reference', it.id);
+      toast(works.length ? '✦ 今日之祷 · 愿笔墨有神' : '✦ 今日的缪斯');
     });
 
     // 圣器室
@@ -1297,7 +1595,16 @@
     } else {
       await loadSameOrigin();
     }
+    if ('serviceWorker' in navigator) {
+      try { navigator.serviceWorker.register('./sw.js').catch(() => {}); } catch (e) { /* ignore */ }
+    }
   }
+
+  document.addEventListener('visibilitychange', () => {
+    if (!amb.ctx) return;
+    if (document.hidden && amb.on) { amb.ctx.suspend().catch(() => {}); }
+    else if (!document.hidden && amb.on) { amb.ctx.resume().catch(() => {}); }
+  });
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
   else init();
