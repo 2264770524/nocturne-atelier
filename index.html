@@ -7,8 +7,8 @@
 <title>Nocturne Atelier · 夜祷画室</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700&family=Cinzel+Decorative:wght@700;900&family=UnifrakturMaguntia&family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=Noto+Serif+SC:wght@400;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/style.css?v=10">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700&family=Cinzel+Decorative:wght@700;900&family=UnifrakturMaguntia&family=IM+Fell+English:ital@0;1&family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=Noto+Serif+SC:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/style.css?v=11">
 </head>
 <body>
 
@@ -57,6 +57,10 @@
     </g>
     <use href="#rose" x="38" y="38" width="44" height="44"/>
   </symbol>
+  <symbol id="flame" viewBox="0 0 100 100">
+    <path d="M50 8 C58 26 72 34 70 54 C68 72 56 84 50 94 C44 84 32 72 30 54 C28 34 42 26 50 8 Z" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round"/>
+    <path d="M50 40 C56 52 62 56 60 66 C58 76 54 82 50 88 C46 82 42 76 40 66 C38 56 44 52 50 40 Z" fill="currentColor" opacity=".6"/>
+  </symbol>
 </svg>
 
 <div class="ambient" aria-hidden="true">
@@ -93,23 +97,43 @@
     <div class="hero">
       <div class="hero-frame">
         <div class="hero-art">
-          <img class="hero-painting" src="assets/img/hero-friedrich.jpg" alt="Caspar David Friedrich, The Abbey in the Oakwood, 1809">
+          <div class="hero-backdrop" aria-hidden="true"></div>
+          <svg class="hero-lancet lancet-l" viewBox="0 0 140 340" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true">
+        <path d="M10 340 V130 Q10 40 70 12 Q130 40 130 130 V340"/>
+        <path d="M30 340 V140 Q30 72 70 44 Q110 72 110 140 V340" opacity=".55"/>
+        <path d="M70 60 V340"/>
+        <circle cx="70" cy="96" r="14"/>
+        <path d="M10 300 H130" opacity=".45"/>
+        <path d="M30 250 H110 M30 200 H110" opacity=".35"/>
+      </svg>
+          <svg class="hero-lancet lancet-r" viewBox="0 0 140 340" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true">
+        <path d="M10 340 V130 Q10 40 70 12 Q130 40 130 130 V340"/>
+        <path d="M30 340 V140 Q30 72 70 44 Q110 72 110 140 V340" opacity=".55"/>
+        <path d="M70 60 V340"/>
+        <circle cx="70" cy="96" r="14"/>
+        <path d="M10 300 H130" opacity=".45"/>
+        <path d="M30 250 H110 M30 200 H110" opacity=".35"/>
+      </svg>
+          <div class="hero-side side-l"><div class="candle hc-l" aria-hidden="true">
+            <i class="c-glow"></i><i class="c-flame"></i><i class="c-wick"></i><i class="c-wax"></i><i class="c-holder"></i>
+          </div></div>
+          <div class="hero-side side-r"><div class="candle hc-r" aria-hidden="true">
+            <i class="c-glow"></i><i class="c-flame"></i><i class="c-wick"></i><i class="c-wax"></i><i class="c-holder"></i>
+          </div></div>
+          <div class="hero-icon">
+            <div class="hero-halo" aria-hidden="true"></div>
+            <img class="hero-painting" src="assets/img/hero-madonna.jpg" alt="Bartolomé Esteban Murillo, Immaculate Conception, c. 1670">
+          </div>
           <div class="hero-shade" aria-hidden="true"></div>
           <div class="hero-content">
-            <p class="hero-eyebrow">ANNO MMXXVI · 私人画室</p>
+            <p class="hero-eyebrow">SANCTA MARIA · ORA PRO NOBIS</p>
             <h2 class="hero-title" id="heroTitle">Nocturne Atelier</h2>
             <p class="hero-latin">Ars longa, vita brevis</p>
             <p class="hero-sub">每一幅画，都是一句未曾说出口的祷词</p>
           </div>
-          <div class="candle hc-l" aria-hidden="true">
-            <i class="c-glow"></i><i class="c-flame"></i><i class="c-wick"></i><i class="c-wax"></i><i class="c-holder"></i>
-          </div>
-          <div class="candle hc-r" aria-hidden="true">
-            <i class="c-glow"></i><i class="c-flame"></i><i class="c-wick"></i><i class="c-wax"></i><i class="c-holder"></i>
-          </div>
         </div>
       </div>
-      <div class="hero-plaque"><span>背景 · 《橡树林修道院》Caspar David Friedrich · 1809 · 公有领域</span></div>
+      <div class="hero-plaque"><span>圣像 · 《无玷圣母》Bartolomé Esteban Murillo · c. 1670 · 公有领域</span></div>
       <div class="hero-stats">
         <div class="stat"><svg class="stat-rose"><use href="#rose"/></svg><b id="statWorks">0</b><span>入藏作品</span></div>
         <div class="stat"><svg class="stat-rose"><use href="#rose"/></svg><b id="statStreak">0</b><span>连续祈绘 / 天</span></div>
@@ -249,6 +273,14 @@
       </div>
     </div>
 
+    <div class="panel relic">
+      <img src="assets/img/sistine-madonna.jpg" alt="Raphael, Sistine Madonna, 1512" loading="lazy">
+      <div class="relic-text">
+        <h4>圣像 · 西斯廷圣母</h4>
+        <p class="hint">Raphael · 1512 · 公有领域。愿每一次落笔，都有所凭依。</p>
+      </div>
+    </div>
+
     <div class="panel">
       <div class="panel-head"><h4>关于</h4></div>
       <p class="hint block">Nocturne Atelier · 夜祷画室 —— 一幅画、一次练习，都被郑重地记下。<br>数据属于你：保存在本机 IndexedDB，并由你的 GitHub 仓库持有副本。</p>
@@ -259,6 +291,7 @@
     <svg class="foot-crest"><use href="#crest"/></svg>
     <p>Nocturne Atelier · 夜祷画室</p>
     <span>Fin.</span>
+    <p class="foot-fire"><svg viewBox="0 0 100 100"><use href="#flame"/></svg><span>篝火尚温</span></p>
   </footer>
 
 </main>
@@ -314,6 +347,6 @@
 <canvas class="fx" id="fx" aria-hidden="true"></canvas>
 <div class="toast" id="toast" hidden></div>
 
-<script src="assets/app.js?v=10"></script>
+<script src="assets/app.js?v=11"></script>
 </body>
 </html>
