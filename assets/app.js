@@ -350,6 +350,7 @@
     return '<article class="card card--gallery" data-id="' + esc(it.id) + '" data-type="gallery">' +
       '<i class="nail" aria-hidden="true"></i>' +
       '<div class="frame">' +
+      '<i class="fr fr-t"></i><i class="fr fr-r"></i><i class="fr fr-b"></i><i class="fr fr-l"></i>' +
       '<div class="mat"><img loading="lazy" src="' + esc(src) + '" alt="' + title + '"></div>' +
       ORN +
       '<span class="frame-crest" aria-hidden="true">❖</span>' +
@@ -542,7 +543,7 @@
     $$('.view').forEach((s) => { s.hidden = (s.id !== 'view-' + v); });
     $$('#tabs .tab').forEach((b) => b.classList.toggle('active', b.dataset.view === v));
     $('#fab').hidden = (v === 'vault');
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    window.scrollTo(0, 0);
     if (v === 'reference') renderRefLinks();
   }
 
