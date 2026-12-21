@@ -946,3 +946,81 @@ body::before{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;opa
   .filter-chips button{font-size:.62rem;padding:4px 8px;letter-spacing:.08em}
   .filter-search-row input{font-size:.8rem;padding:8px 10px}
 }
+
+/* ============================================================
+   v14 · 烛光跟随、影调分级、教堂壁龛、开场点亮、泥金首字母
+   ============================================================ */
+
+/* 开场幕布 */
+.ignite{position:fixed;inset:0;z-index:200;pointer-events:none;opacity:0;visibility:hidden;
+  background:radial-gradient(circle at 50% 30%, #1b1328 0%, #0a0812 45%, #040309 100%)}
+.ignite-flame{position:absolute;left:50%;top:56%;width:120px;height:120px;margin:-60px;border-radius:50%;
+  background:radial-gradient(circle, rgba(255,220,150,.95) 0%, rgba(255,170,80,.5) 30%, rgba(255,140,50,0) 70%);
+  filter:blur(6px);opacity:0}
+html.intro .ignite{opacity:1;visibility:visible;animation:igniteOut 2.4s ease .45s forwards}
+html.intro .ignite-flame{animation:flameGrow 1.3s ease both}
+@keyframes igniteOut{0%{opacity:1}70%{opacity:.7}100%{opacity:0;visibility:hidden}}
+@keyframes flameGrow{0%{opacity:0;transform:scale(.2)}45%{opacity:1;transform:scale(1.7)}100%{opacity:0;transform:scale(2.8)}}
+
+/* 全屏影调分级 */
+.grade{position:fixed;inset:0;z-index:6;pointer-events:none;mix-blend-mode:soft-light;
+  background:
+    radial-gradient(120% 80% at 50% 0%, rgba(255,186,96,.1), transparent 55%),
+    linear-gradient(180deg, rgba(52,34,110,.18) 0%, rgba(24,16,48,.04) 40%, rgba(8,5,14,.12) 72%, rgba(6,4,10,.42) 100%)}
+.grade::after{content:"";position:absolute;inset:0;
+  background:radial-gradient(ellipse at 50% 40%, transparent 52%, rgba(8,5,16,.3) 100%)}
+
+/* 烛光跟随（仅桌面指针） */
+.torch{position:fixed;inset:0;z-index:25;pointer-events:none;opacity:0;transition:opacity 1.2s ease;
+  background:radial-gradient(620px circle at var(--mx,50%) var(--my,32%), rgba(4,3,9,0) 0%, rgba(4,3,9,.16) 45%, rgba(4,3,9,.44) 80%, rgba(4,3,9,.56) 100%)}
+.torch::before{content:"";position:absolute;inset:0;
+  background:radial-gradient(560px circle at var(--mx,50%) var(--my,32%), rgba(255,196,110,.22) 0%, rgba(255,168,80,.09) 32%, transparent 62%);
+  mix-blend-mode:screen;animation:torchFlicker 3.6s ease-in-out infinite alternate}
+html.torch-on .torch{opacity:1}
+@keyframes torchFlicker{0%{opacity:.82;transform:scale(1)}40%{opacity:.95;transform:scale(1.015)}100%{opacity:1;transform:scale(1.03)}}
+@media (hover:none),(pointer:coarse){.torch{display:none}}
+
+/* 泥金首字母 */
+.cap{display:inline-flex;align-items:center;justify-content:center;width:1.75em;height:1.75em;margin-right:.4em;
+  vertical-align:-.38em;font-family:var(--serif-cn);font-weight:600;font-size:.86em;letter-spacing:0;color:#1c1408;
+  background:radial-gradient(circle at 30% 24%, rgba(255,250,232,.75), transparent 48%),
+             linear-gradient(145deg,#f6e8c4 0%,#d3ae6a 38%,#9a7636 72%,#4a3516 100%);
+  border:1px solid #f3e3b7;border-radius:1px;position:relative;top:-1px;
+  box-shadow:0 0 0 2px #2e2110,0 0 0 3px #8f6c31,0 4px 12px rgba(0,0,0,.6),inset 0 0 0 2px rgba(60,40,12,.3),inset 0 0 12px rgba(0,0,0,.25);
+  text-shadow:0 1px 0 rgba(255,240,200,.45)}
+.section-head h3 .cap{font-size:.78em;margin-right:.35em}
+
+/* 墙面：教堂盲拱廊 + 石行 */
+.wall{
+  background-color:#0d0b17;
+  background-image:
+    url("img/wall-arcade.svg"),
+    radial-gradient(120% 70% at 50% 0%, rgba(201,165,98,.13), transparent 60%),
+    repeating-linear-gradient(0deg, rgba(0,0,0,.14) 0 1px, transparent 1px 56px),
+    repeating-linear-gradient(45deg, rgba(201,165,98,.028) 0 1px, transparent 1px 26px),
+    repeating-linear-gradient(-45deg, rgba(201,165,98,.028) 0 1px, transparent 1px 26px),
+    linear-gradient(180deg,#1b1532 0%,#0d0a17 68%,#08060e 100%);
+  background-repeat:repeat-x, no-repeat, repeat, repeat, repeat, no-repeat;
+  background-position:center top, center top, center, center, center, center;
+  background-size:400px 240px, auto, auto, auto, auto, auto;
+}
+
+/* 壁龛加深：拱形凹槽 + 拱心石 */
+.card--gallery .niche{top:-36px;width:84%;height:calc(100% - 22px);
+  border:1px solid rgba(201,165,98,.25);border-bottom:none;
+  border-radius:50% 50% 0 0 / 30% 30% 0 0;
+  background:
+    radial-gradient(ellipse 60% 48% at 50% 36%, rgba(255,214,140,.19), rgba(255,200,120,.05) 55%, transparent 76%),
+    linear-gradient(180deg, rgba(6,5,11,.5) 0%, rgba(6,5,11,.14) 32%, transparent 62%);
+  box-shadow:inset 0 0 28px rgba(0,0,0,.6),0 0 0 1px rgba(0,0,0,.35)}
+.card--gallery .niche::before{content:"";position:absolute;left:50%;top:-8px;width:13px;height:13px;
+  transform:translateX(-50%) rotate(45deg);
+  background:linear-gradient(135deg,#f3e3b7,#c9a562 45%,#6b4f22);border:1px solid #f6e8c2;
+  box-shadow:0 2px 8px rgba(0,0,0,.7),0 0 12px rgba(201,165,98,.3)}
+
+@media (max-width:760px){
+  .wall{background-size:280px 168px, auto, auto, auto, auto, auto}
+  .cap{font-size:.8em}
+  .section-head h3 .cap{font-size:.72em}
+  .torch{display:none}
+}
