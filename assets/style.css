@@ -777,3 +777,132 @@ input[type=date]{color-scheme:dark}
       0 34px 58px -8px rgba(0,0,0,.9);
   }
 }
+
+/* ============================================================
+   v5 · 单色哥特窗、蜡烛、拼角鎏金画框、触控手感
+   ============================================================ */
+.hero-rose,.hero-glyph{display:none !important}
+.hero{padding:26px 8px 14px}
+.hero-stage{position:relative;z-index:1;display:grid;grid-template-columns:auto 1fr auto;align-items:end;gap:10px}
+.hero-mid{min-width:0}
+.hero-line{display:block;width:min(340px,74vw);margin:0 auto -8px;color:var(--gold);opacity:.85;
+  filter:drop-shadow(0 0 18px rgba(201,165,98,.45))}
+
+/* --- 蜡烛 --- */
+.candle{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;width:46px;transform-origin:50% 100%}
+.c-glow{position:absolute;left:50%;top:-44px;width:132px;height:132px;transform:translateX(-50%);border-radius:50%;pointer-events:none;
+  background:radial-gradient(circle,rgba(255,196,110,.44) 0%,rgba(255,150,60,.15) 42%,rgba(255,150,60,0) 70%);
+  filter:blur(4px);animation:glowPulse 3.6s ease-in-out infinite alternate}
+.c-flame{position:relative;width:13px;height:24px;border-radius:50% 50% 45% 45% / 68% 68% 32% 32%;
+  background:radial-gradient(ellipse at 50% 78%,#fffbe8 0%,#ffe08a 32%,#ffa832 66%,rgba(255,120,20,0) 92%);
+  box-shadow:0 0 12px rgba(255,200,110,.85),0 0 30px rgba(255,150,50,.5);
+  animation:flick 2.4s ease-in-out infinite alternate;transform-origin:50% 100%}
+.c-flame::after{content:"";position:absolute;left:50%;bottom:3px;width:5px;height:11px;transform:translateX(-50%);
+  border-radius:50% 50% 45% 45% / 70% 70% 30% 30%;
+  background:radial-gradient(ellipse at 50% 80%,#fff,#ffe9a8 60%,rgba(255,220,140,0) 100%)}
+.c-wick{width:2px;height:7px;margin-bottom:-1px;border-radius:1px;background:linear-gradient(180deg,#2a1d0c,#6b552e)}
+.c-wax{position:relative;width:15px;height:82px;border-radius:5px 5px 3px 3px;
+  background:linear-gradient(90deg,#7d6c48 0%,#cbb98a 18%,#f4ead0 40%,#e2d2a8 64%,#ac9668 85%,#5f5133 100%);
+  box-shadow:inset 0 7px 9px rgba(255,214,140,.5),0 3px 6px rgba(0,0,0,.55)}
+.c-wax::before{content:"";position:absolute;left:1px;top:-1px;width:6px;height:24px;border-radius:0 0 7px 7px;
+  background:linear-gradient(180deg,#faf2dc,#d6c394)}
+.c-wax::after{content:"";position:absolute;right:1px;top:-1px;width:5px;height:15px;border-radius:0 0 6px 6px;
+  background:linear-gradient(180deg,#faf2dc,#d6c394)}
+.c-holder{position:relative;width:46px;height:11px;margin-top:-2px;border-radius:50%;
+  background:linear-gradient(180deg,#f5e4b8 0%,#c9a562 45%,#6b4f22 75%,#2e2110 100%);
+  box-shadow:0 4px 10px rgba(0,0,0,.75),0 0 14px rgba(201,165,98,.3)}
+.c-holder::after{content:"";position:absolute;left:50%;top:8px;transform:translateX(-50%);width:9px;height:16px;border-radius:0 0 5px 5px;
+  background:linear-gradient(90deg,#3a2a10,#e0c486 45%,#6b4f22)}
+@keyframes flick{
+  0%{transform:scale(1) rotate(-1.5deg)}
+  25%{transform:scale(.95,1.06) rotate(1.2deg)}
+  50%{transform:scale(1.05,.96) rotate(-.8deg)}
+  75%{transform:scale(.97,1.04) rotate(1.4deg)}
+  100%{transform:scale(1.02,.98) rotate(-1deg)}
+}
+@keyframes glowPulse{
+  0%{opacity:.72;transform:translateX(-50%) scale(.94)}
+  50%{opacity:1;transform:translateX(-50%) scale(1.06)}
+  100%{opacity:.8;transform:translateX(-50%) scale(.98)}
+}
+
+/* --- 拼角鎏金画框（四条边各自受光，45° 斜接） --- */
+.card--gallery .nail{display:none}
+.card--gallery .frame{
+  padding:22px;
+  background:#1a1208;
+  box-shadow:
+    0 0 0 1px #0c0803,
+    0 0 0 3px #241a0c,
+    0 6px 10px rgba(0,0,0,.55),
+    0 18px 26px rgba(0,0,0,.6),
+    0 42px 72px -8px rgba(0,0,0,.9),
+    0 0 52px rgba(201,165,98,.12);
+}
+.card--gallery .frame::before{display:none}
+.card--gallery .fr{position:absolute;z-index:2;pointer-events:none}
+.card--gallery .fr-t{top:0;left:0;right:0;height:22px;
+  clip-path:polygon(0 0,100% 0,calc(100% - 22px) 100%,22px 100%);
+  background:linear-gradient(180deg,#fbf0cf 0%,#e6c98a 16%,#c9a562 38%,#96722f 68%,#4a3516 100%)}
+.card--gallery .fr-b{bottom:0;left:0;right:0;height:22px;
+  clip-path:polygon(22px 0,calc(100% - 22px) 0,100% 100%,0 100%);
+  background:linear-gradient(180deg,#e2c684 0%,#b58b45 35%,#6b4f22 75%,#2e2110 100%)}
+.card--gallery .fr-l{left:0;top:0;bottom:0;width:22px;
+  clip-path:polygon(0 0,100% 22px,100% calc(100% - 22px),0 100%);
+  background:linear-gradient(90deg,#f6e8c2 0%,#dcbe82 25%,#b58b45 60%,#6b4f22 100%)}
+.card--gallery .fr-r{right:0;top:0;bottom:0;width:22px;
+  clip-path:polygon(0 22px,100% 0,100% 100%,0 calc(100% - 22px));
+  background:linear-gradient(90deg,#b58b45 0%,#8a6a30 40%,#5a431e 70%,#2e2110 100%)}
+.card--gallery .mat{margin:1px;padding:9px;
+  box-shadow:inset 0 0 0 1px rgba(201,165,98,.55),inset 0 12px 24px rgba(0,0,0,.95),inset 0 -8px 16px rgba(0,0,0,.85),0 0 0 1px #0a0703}
+.card--gallery .mat::after{inset:9px}
+
+/* --- 触控：去掉粘滞 hover，按下有反馈 --- */
+@media (hover:hover){
+  .card--gallery:hover .frame{filter:brightness(1.07);
+    box-shadow:
+      0 0 0 1px #0c0803,
+      0 0 0 3px #241a0c,
+      0 8px 12px rgba(0,0,0,.55),
+      0 24px 32px rgba(0,0,0,.6),
+      0 52px 84px -8px rgba(0,0,0,.92),
+      0 0 68px rgba(201,165,98,.4)}
+}
+@media (hover:none){
+  .card--gallery:hover{transform:none}
+  .card--gallery:hover .frame{--lift:0px;--z:0px;filter:none}
+  .card--gallery:active{transform:scale(.985)}
+  .card--gallery:active .frame{filter:brightness(1.08)}
+  .btn-gold:active,.btn-ghost:active,.tag-cloud button:active,.ref-link:active{transform:scale(.96);filter:brightness(1.08)}
+}
+
+/* --- 手感 --- */
+html{scroll-behavior:auto}
+button,.card,.tl-item,.tab,.fab,.ref-link,.badge,.tag-cloud button{
+  touch-action:manipulation;-webkit-user-select:none;user-select:none}
+.card,.tl-item{-webkit-touch-callout:none}
+.fab{transition:transform .2s,box-shadow .2s}
+.fab:active{transform:scale(.92)}
+.tab{transition:color .2s,transform .15s}
+.tab:active{transform:scale(.94)}
+
+@media (max-width:760px){
+  .hero{padding:18px 4px 8px}
+  .hero-stage{display:block}
+  .hero-line{width:min(250px,66vw);margin-bottom:-4px}
+  .hero-title{font-size:clamp(1.35rem,6.2vw,3.9rem);letter-spacing:.05em}
+  .candle{position:absolute;bottom:2px;transform:scale(.7)}
+  .candle-L{left:-12px;transform-origin:0 100%}
+  .candle-R{right:-12px;transform-origin:100% 100%}
+  .c-glow{width:100px;height:100px;top:-30px}
+  .card--gallery .frame{padding:16px}
+  .card--gallery .fr-t,.card--gallery .fr-b{height:16px}
+  .card--gallery .fr-l,.card--gallery .fr-r{width:16px}
+  .card--gallery .fr-t{clip-path:polygon(0 0,100% 0,calc(100% - 16px) 100%,16px 100%)}
+  .card--gallery .fr-b{clip-path:polygon(16px 0,calc(100% - 16px) 0,100% 100%,0 100%)}
+  .card--gallery .fr-l{clip-path:polygon(0 0,100% 16px,100% calc(100% - 16px),0 100%)}
+  .card--gallery .fr-r{clip-path:polygon(0 16px,100% 0,100% 100%,0 calc(100% - 16px))}
+  .card--gallery .mat{padding:6px}
+  .card--gallery .mat::after{inset:6px}
+  .card--gallery .orn{width:34px;height:34px}
+}
