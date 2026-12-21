@@ -25,12 +25,12 @@
 }
 
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html{scroll-behavior:auto}
+html{scroll-behavior:auto;overflow-x:clip;max-width:100%}
 body{
   margin:0;min-height:100vh;color:var(--ink);
   font-family:var(--serif-cn);font-size:15px;line-height:1.65;letter-spacing:.02em;
   background:radial-gradient(1100px 720px at 50% -12%, #2a1f44 0%, #151127 42%, #07060c 100%) fixed;
-  overflow-x:hidden;
+  overflow-x:hidden;overflow-x:clip;max-width:100%;
 }
 h1,h2,h3,h4,p{margin:0}
 button{font-family:inherit}
@@ -661,3 +661,10 @@ input[type=date]{color-scheme:dark}
   .embers,.petals{display:none}
   .fire-flies{display:none}
 }
+
+/* v8.1 防止移动端横向拖动/露白 */
+html,body{max-width:100%;overflow-x:clip}
+@supports not (overflow-x:clip){html,body{overflow-x:hidden}}
+.stage{max-width:100%;overflow-x:clip}
+.g-row{max-width:100%}
+.card--gallery{max-width:100%}
