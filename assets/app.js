@@ -441,9 +441,11 @@
       let ih = avail / rsum;
       if (n === 1) ih = Math.min(ih, targetH * 1.25);
       if (ri === rows.length - 1) ih = Math.min(ih, targetH * 1.3);
-      ih = Math.round(Math.max(targetH * 0.62, Math.min(ih, targetH * 1.9)));
+      // 关键：不能为了最小高度把行撑宽，否则会超出墙面并造成横向滚动
+      ih = Math.max(40, Math.min(ih, targetH * 1.9));
+      ih = Math.floor(ih);
       html += '<div class="g-row">' + row.map((o) => {
-        const cw = Math.round(o.ratio * ih) + frameExtra;
+        const cw = Math.floor(o.ratio * ih) + frameExtra;
         return frameHtml(o.it, cw, ih, idx++);
       }).join('') + '</div>';
     });
