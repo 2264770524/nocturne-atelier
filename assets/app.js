@@ -335,7 +335,35 @@
   }
 
   /* ---------------- 渲染 ---------------- */
+  const ORN = ['tl', 'tr', 'bl', 'br'].map((c) =>
+    '<svg class="orn orn-' + c + '" viewBox="0 0 64 64" aria-hidden="true">' +
+    '<path d="M64 2 H28 C14 2 2 14 2 28 V64" fill="none" stroke="currentColor" stroke-width="2.4"/>' +
+    '<path d="M30 12 C18 12 10 20 10 32 C10 40 17 45 24 43 C29 42 31 36 27 32 C24 29 19 31 20 36" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>' +
+    '<circle cx="7" cy="7" r="2.6" fill="currentColor"/>' +
+    '</svg>'
+  ).join('');
+
+  function frameHtml(it) {
+    const src = imgSrc(it);
+    const title = esc(it.title || '无名之画');
+    const tags = (it.tags || []).slice(0, 3).map((t) => '<span>' + esc(t) + '</span>').join('');
+    return '<article class="card card--gallery" data-id="' + esc(it.id) + '" data-type="gallery">' +
+      '<i class="nail" aria-hidden="true"></i>' +
+      '<div class="frame">' +
+      '<div class="mat"><img loading="lazy" src="' + esc(src) + '" alt="' + title + '"></div>' +
+      ORN +
+      '<span class="frame-crest" aria-hidden="true">❖</span>' +
+      '</div>' +
+      '<div class="plaque">' +
+      '<div class="plaque-title">' + title + '</div>' +
+      '<div class="plaque-meta"><span class="dia">◆</span>' + esc(it.date || '') +
+      (tags ? '<span class="plaque-tags">' + tags + '</span>' : '') +
+      '</div></div>' +
+      '</article>';
+  }
+
   function cardHtml(it, type) {
+    if (type === 'gallery') return frameHtml(it);
     const src = imgSrc(it);
     const tags = (it.tags || []).slice(0, 4).map((t) => '<span>' + esc(t) + '</span>').join('');
     const title = esc(it.title || (type === 'reference' ? '未命名参考' : '无名之画'));
@@ -352,8 +380,10 @@
 
   function renderGallery() {
     const list = state.data.gallery.slice().sort(byDateDesc);
-    $('#galleryGrid').innerHTML = list.map((it) => cardHtml(it, 'gallery')).join('');
+    $('#galleryGrid').innerHTML = list.map((it) => frameHtml(it)).join('');
     $('#galleryEmpty').hidden = list.length > 0;
+    const wall = $('.wall');
+    if (wall) wall.hidden = list.length === 0;
   }
 
   function renderPractice() {
